@@ -36,12 +36,29 @@ LAZ 1.4 (OGC 24-070r1 / LAZ R1) decompression layer on `las_spot`:
 - RGB12-item decode (R1 13.3): per-byte changed bits, red delta,
   green riding the red delta, blue riding the truncated mean (all
   clamped at 255), gray collapse onto red.
+- RGB12-item decode (R1 13.3): per-byte changed bits, red delta,
+  green riding the red delta, blue riding the truncated mean (all
+  clamped at 255), gray collapse onto red.
+- Byte-item decode (R1 13.4): per-byte 256-symbol differences over
+  a discriminated n-byte context.
+- Wavepacket13-item decode (R1 13.5): descriptor symbol, 4-way
+  offset type with chained small diffs, integer-compressed size /
+  return / parametric fields on bit patterns.
+- Point14-item decode (R1 14.1): four scanner-channel contexts
+  with full codec/bank/history/median/GPS-frame copies, m/l/cpr
+  maps, k-chained instances, nine layer streams with absent-layer
+  fallback to the chunk-first item, V14 GPS value map.
+- RGB14 / RGBNIR14 / Byte14 / Wavepacket14 (R1 14.2-14.5): the
+  0-5 field logic under four contexts with the 12.2 copy/quirk
+  switch rules (quirk predicts from the old context, advances the
+  new one's codecs, stores back to the old; Wavepacket14 keeps the
+  running offset-diff in the new context).
 - Integer compressor (R1 clause 10.5): 8/16/32-bit differences with
   wrap mappings, encode + decode.
 
-Out of scope for v0.1: remaining 0-5 items (Byte, Wavepacket13),
-all Point14-family items, point assembly, LAZ writing. Those are
-Next slices.
+Out of scope for v0.1: chunk-to-point assembly (first records +
+layer payloads into point streams), end-to-end files, LAZ writing.
+Those are the final slices.
 
 Verification note: R1 names the two dX instances only as "n = 1"
 vs "n /= 1" without numbering them. This package uses instance 1

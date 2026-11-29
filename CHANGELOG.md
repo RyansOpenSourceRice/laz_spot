@@ -69,5 +69,16 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   changed bits, red deltas, green riding the red delta, blue riding
   the truncated mean (clamped at 255), and gray collapse onto red.
   `Encode_Next` mirrors the predictions for synthetic round-trips
-  covering wraps, clamp corners, and gray/color transitions. 38/38
+  covering wraps, clamp corners, and gray/color transitions.   38/38
   passing, warning-free.
+- Slice 8 items: `Laz_Spot.Byte_Item` (R1 13.4, discriminated
+  n-byte context, always constrained) and `Laz_Spot.Wave13`
+  (R1 13.5, offset-diff types with chained small diffs,
+  pattern-based field diffs).
+- Slice 9 item: `Laz_Spot.Point14` (R1 14.1) with four
+  scanner-channel contexts, m/l/cpr maps, nine layer streams with
+  absent-layer fallback to the chunk-first item, and the V14 GPS
+  value map over per-context frame sets.
+- Slice 10 wrappers: `Laz_Spot.Rgb14`, `.RgbNir14`, `.Byte14`,
+  `.Wave14` (R1 14.2-14.5) reusing the 0-5 field logic under the
+  12.2 copy/quirk rules. 53/53 passing, warning-free.

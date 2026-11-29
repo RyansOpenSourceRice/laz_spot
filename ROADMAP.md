@@ -12,13 +12,18 @@ Living direction doc. Updated as part of the change that shifts direction.
 - Point10-item decode (R1 13.1) with encode mirror for tests.
 - GPSTime11-item decode (R1 13.2) with encode mirror for tests.
 - RGB12-item decode (R1 13.3) with encode mirror for tests.
+- Byte-item (13.4) and Wavepacket13-item (13.5) decode.
+- Point14-item decode (R1 14.1) with encode mirror for tests.
+- RGB14 / RGBNIR14 / Byte14 / Wavepacket14 (R1 14.2-14.5).
 - las_spot path dependency (dev pin; index dependency at publish).
 - Alire publish-ready metadata, tagged `v0.1.0`.
 
 ## Next
 
-- Remaining 0-5 items: Byte (13.4), Wavepacket13 (13.5).
-- Point14-family items with 4-context machinery (R1 12.2/14.1).
+- Chunk-to-point assembly: first records + layer payloads into
+  per-format point streams, driven by the layer table.
+- End-to-end decode of reference LAZ files (validates the dX
+  instance-order convention and the 12.2 quirk readings).
 - Layered decode for PDRF 6-10.
 - Streaming point decompression API over `Las_Spot.IO` geometry.
 - `laz validate` coherence checks + fuzz corpus for chunk shapes.
