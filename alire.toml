@@ -1,0 +1,19 @@
+name = "laz_spot"
+description = "LAZ 1.4 decompression layer on las_spot (Ada/SPARK)"
+version = "0.1.0"
+licenses = "Apache-2.0"
+website = "https://github.com/RyansOpenSourceRice/laz_spot"
+
+authors = ["Ryan Glascock"]
+maintainers = ["Ryan Glascock <ryansopensourcerice@yahoo.com>"]
+
+[configuration]
+# alire.toml is the source of truth for package metadata.
+# The [[pins]] section below is DEVELOPMENT ONLY (sibling checkouts):
+# drop it when both crates are published to the Alire index.
+
+[[depends-on]]
+las_spot = "*"
+
+[[pins]]
+las_spot = { path='../las_spot' }

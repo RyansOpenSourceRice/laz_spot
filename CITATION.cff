@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: laz_spot
+message: If you use this software, please cite it.
+type: software
+license: Apache-2.0
+repository-code: https://github.com/RyansOpenSourceRice/laz_spot
+abstract: Independent Ada/SPARK LAZ 1.4 layer on las_spot. Clean-room decompression for point-cloud data compatible with publicly available LAZ 1.4 format. Unofficial implementation.
+authors:
+  - given-names: Ryan
+    family-names: Glascock
+    email: ryansopensourcerice@yahoo.com
+version: 0.1.0
+date-released: 2026-11-29
+keywords:
+  - laz
+  - las
+  - lidar
+  - point-cloud
+  - ada
+  - spark
+  - geospatial
+  - alire

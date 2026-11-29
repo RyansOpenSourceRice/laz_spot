@@ -1,0 +1,34 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pre-commit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: 3.x
+      - run: pip install pre-commit && pre-commit run --all-files --show-diff-on-failure
+  test:
+    runs-on: ubuntu-latest
+    needs: pre-commit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v3
+      - run: alr toolchain --select --local gnat_native gprbuild --disable-assistant
+      - run: ./check.sh
+  sast:
+    runs-on: ubuntu-latest
+    needs: pre-commit
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "OpenGrep scan — wire up on first source drop"

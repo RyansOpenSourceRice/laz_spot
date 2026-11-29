@@ -3,3 +3,37 @@
 
 # Ada Library Information
 *.ali
+
+# Build output
+obj/
+lib/
+**/bin/
+
+# Alire / GPR build
+obj/
+lib/
+.alire/
+*.gpr~config/
+
+# GNATcov / proof artifacts
+*.gcov
+*.xcov/
+gnatprove/
+
+# Alire deployment dirs (keep lockfiles for reproducible solutions)
+**/alire/*
+!**/alire/*.lock
+
+# Alire generated build configuration
+**/config/
+
+# Regenerable test-runner artifacts
+tests/*.las
+
+# Reference PDFs (e.g. the LAZ Specification) stay out of the repo;
+# they live beside the checkout or in /tmp and are cited by URL.
+*.pdf
+
+# Editors
+*~
+.vscode/
