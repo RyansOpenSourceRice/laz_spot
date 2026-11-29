@@ -1,0 +1,22 @@
+name = "laz_spot_tests"
+description = "AUnit and E2E tests for laz_spot"
+version = "0.1.0"
+licenses = "Apache-2.0"
+website = "https://github.com/RyansOpenSourceRice/laz_spot"
+authors = ["Ryan Glascock"]
+maintainers = ["Ryan Glascock <ryansopensourcerice@yahoo.com>"]
+
+[[depends-on]]
+las_spot = "*"
+
+[[depends-on]]
+laz_spot = "*"
+
+[[depends-on]]
+aunit = "*"
+
+[[pins]]
+las_spot = { path='../../las_spot' }
+
+[[pins]]
+laz_spot = { path='..' }

@@ -1,0 +1,15 @@
+with "../laz_spot.gpr";
+with "aunit";
+with "las_spot";
+
+project Laz_Spot_Tests is
+   for Source_Dirs use (".");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("runner.adb");
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnata", "-gnatwa");
+   end Compiler;
+end Laz_Spot_Tests;
