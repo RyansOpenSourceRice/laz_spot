@@ -54,3 +54,14 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   are now explicitly constrained, and `Max_Symbols` is 516 - the
   spec's largest alphabet (GPSTime case arrays, R1 13.2 Table 38;
   the 256 cap first committed here was wrong).
+- Slice 6 item decode: `Laz_Spot.Gpstime` (R1 13.2) with four
+  prediction reference frames, case/case_0delta selection, nine
+  low-32-bit instances over one bank, the raw full store, and frame
+  switches. `Encode_Next` mirrors the cases (preferring the current
+  frame, then successors) for synthetic round-trips covering mults,
+  counter adaptation, full stores, and a 515 switch (size-verified:
+  6 interleaved points in 26 bytes). 34/34 passing, warning-free.
+- Encode-side hardening: the wire difference is derived in wrapping
+  64-bit patterns (`Wire_Diff`) so unrepresentable gaps fail via
+  `Ok` instead of raising; mult paths only trigger when the gap is
+  exactly expressible.

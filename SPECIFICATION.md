@@ -27,12 +27,18 @@ LAZ 1.4 (OGC 24-070r1 / LAZ R1) decompression layer on `las_spot`:
   order: chunk size, 9 Point14 layers, then RGB14 / RGBNIR14 /
   Wavepacket14 / per-byte Byte14 only for present items), layer
   payload offsets. Empty (size-0) layers skip positionally.
+- GPSTime11-item decode (R1 13.2): the four prediction reference
+  frames, 516-symbol case / 6-symbol case_0delta selection, nine
+  shared-bank integer instances for the low 32 bits, the raw
+  32-bit full store, and frame switches. A second switch or a full
+  store in second position fails the decode (R1 allows both only
+  as first entries).
 - Integer compressor (R1 clause 10.5): 8/16/32-bit differences with
   wrap mappings, encode + decode.
 
-Out of scope for v0.1: remaining 0-5 items (GPSTime11, RGB12,
-Byte, Wavepacket13), all Point14-family items, point assembly,
-LAZ writing. Those are Next slices.
+Out of scope for v0.1: remaining 0-5 items (RGB12, Byte,
+Wavepacket13), all Point14-family items, point assembly, LAZ
+writing. Those are Next slices.
 
 Verification note: R1 names the two dX instances only as "n = 1"
 vs "n /= 1" without numbering them. This package uses instance 1
