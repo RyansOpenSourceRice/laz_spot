@@ -4,13 +4,13 @@ Living direction doc. Updated as part of the change that shifts direction.
 
 ## Now (laz_spot v0.1)
 
-- LAZ Special VLR decode + item combination checks, SPARK Silver, AUnit + E2E vectors.
+- LAZ Special VLR decode + item validation, SPARK Silver, AUnit + E2E vectors.
+- Arithmetic core + integer compressor (encode + decode), round-trip tested.
 - las_spot path dependency (dev pin; index dependency at publish).
 - Alire publish-ready metadata, tagged `v0.1.0`.
 
 ## Next
 
-- Arithmetic decoder (clean-room, from the published algorithm description).
 - Chunk-table decode (chunked compressors) + single-chunk fast path.
 - Layered decode for PDRF 6-10.
 - Streaming point decompression API over `Las_Spot.IO` geometry.

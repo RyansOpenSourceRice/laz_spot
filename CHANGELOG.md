@@ -16,3 +16,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   combination checks vs point format + record length). E2E builds a
   LAZ-marker file with `las_spot` IO, detects it with `las_spot`
   Validate, decodes the parameters here.
+- Slice 2 codec foundation: `Laz_Spot.Arithmetic` (range-coder stream,
+  generic symbol / single-bit / raw codecs, R1 clauses 9-10.4, encode
+  + decode with `Ok`-flagged buffers) and `Laz_Spot.Integers`
+  (8/16/32-bit IDiff/ISum wrap mappings, k-selection, corrector +
+  raw fields, R1 clause 10.5). Round-trip tests incl. extremes,
+  determinism, and clean `Ok = False` on truncated input (never a
+  raise, never a hang). 13/13 passing, warning-free.

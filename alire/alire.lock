@@ -12,4 +12,3 @@ versions = "*"
 [solution.state.link]
 lockfiled = true
 path = "../las_spot"
-

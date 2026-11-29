@@ -1,0 +1,107 @@
+with Interfaces; use Interfaces;
+with Las_Spot.Types; use Las_Spot.Types;
+
+--  Integer range coder core (LAZ 1.4 R1 clauses 9-10.4): the shared
+--  data stream plus generic symbol, single-bit, and raw codecs, each
+--  with an encoder and a decoder side. All state lives in caller
+--  records; all stream bytes flow through caller buffers with an
+--  explicit cursor, so corrupt input surfaces as Ok = False, never
+--  as an exception or a hang (zero-width intervals fail cleanly).
+--
+--  Clean-room Ada from the published pseudocode; no LASzip code.
+package Laz_Spot.Arithmetic
+  with SPARK_Mode => On
+is
+   Max_Symbols : constant := 1024;
+
+   subtype Symbol_Index is Natural range 0 .. Max_Symbols - 1;
+
+   type Count_Array is array (Symbol_Index) of Natural;
+   type Dist_Array is array (Symbol_Index) of Natural;
+
+   --  Current interval of one data stream (R1 Table 15).
+   type Stream is record
+      Value  : Unsigned_32 := 0;
+      Base   : Unsigned_32 := 0;
+      Length : Unsigned_32 := 16#FFFF_FFFF#;
+   end record;
+
+   --  Adaptive symbol distribution over Symbols outcomes.
+   type Symbol_Codec is record
+      Symbols              : Natural := 2;
+      Counts               : Count_Array := [others => 1];
+      Dist                 : Dist_Array := [others => 0];
+      Update_Cycle         : Natural := 0;
+      Symbols_Until_Update : Natural := 0;
+   end record;
+
+   --  Adaptive single-bit distribution (R1 Table 17).
+   type Bit_Codec is record
+      Bit_0_Count      : Natural := 0;
+      Bit_Count        : Natural := 0;
+      Bit_0_Prob       : Natural := 0;
+      Update_Cycle     : Natural := 0;
+      Bits_Until_Update : Natural := 0;
+   end record;
+
+   --  Prime a decoder from the first 4 stream bytes (big-endian).
+   procedure Decode_Init
+     (S : out Stream; Buf : Byte_Buffer; Pos : in out Natural;
+      Ok : in out Boolean)
+     with Pre => Buf'First = 0;
+
+   --  Prime an encoder (empty base, full length).
+   procedure Encode_Init (S : out Stream);
+
+   --  (Re)start a symbol codec over 1 .. 1024 outcomes.
+   procedure Init_Symbols (E : out Symbol_Codec; Symbols : Natural)
+     with Pre => Symbols in 1 .. Max_Symbols;
+
+   --  (Re)start a bit codec (uniform 1/2 split).
+   procedure Init_Bits (B : out Bit_Codec);
+
+   --  Next adaptive symbol from the stream (Figure 8).
+   procedure Decode_Symbol
+     (E : in out Symbol_Codec; S : in out Stream; Buf : Byte_Buffer;
+      Pos : in out Natural; Symbol : out Natural; Ok : in out Boolean)
+     with Pre => Buf'First = 0;
+
+   --  Store a symbol (Figure 9). Caller contract: a valid outcome.
+   procedure Encode_Symbol
+     (E : in out Symbol_Codec; S : in out Stream; Buf : in out Byte_Buffer;
+      Pos : in out Natural; Symbol : Natural; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Symbol < E.Symbols;
+
+   --  Next adaptive bit (Figure 12).
+   procedure Decode_Bit
+     (B : in out Bit_Codec; S : in out Stream; Buf : Byte_Buffer;
+      Pos : in out Natural; Bit : out Boolean; Ok : in out Boolean)
+     with Pre => Buf'First = 0;
+
+   --  Store a bit (Figure 13).
+   procedure Encode_Bit
+     (B : in out Bit_Codec; S : in out Stream; Buf : in out Byte_Buffer;
+      Pos : in out Natural; Bit : Boolean; Ok : in out Boolean)
+     with Pre => Buf'First = 0;
+
+   --  Raw bits, lowest chunk first past 19 bits (Figure 14).
+   procedure Read_Bits
+     (S : in out Stream; Buf : Byte_Buffer; Pos : in out Natural;
+      Count : Natural; Value : out Unsigned_64; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Count in 1 .. 64;
+
+   --  Raw bits, lowest chunk first past 19 bits (Figure 15).
+   procedure Write_Bits
+     (S : in out Stream; Buf : in out Byte_Buffer; Pos : in out Natural;
+      Count : Natural; Value : Unsigned_64; Ok : in out Boolean)
+     with Pre => Buf'First = 0
+       and then Count in 1 .. 64
+       and then (Count = 64 or else Value < 2 ** Count);
+
+   --  Flush the encoder tail (Figure 5).
+   procedure Finalize_Encode
+     (S : in out Stream; Buf : in out Byte_Buffer; Pos : in out Natural;
+      Ok : in out Boolean)
+     with Pre => Buf'First = 0;
+
+end Laz_Spot.Arithmetic;

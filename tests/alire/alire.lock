@@ -76,4 +76,3 @@ versions = "*"
 [solution.state.link]
 lockfiled = true
 path = ".."
-
