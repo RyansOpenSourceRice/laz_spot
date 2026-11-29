@@ -13,11 +13,18 @@ LAZ 1.4 (OGC 24-070r1 / LAZ R1) decompression layer on `las_spot`:
 - Chunking-parameter checks (adaptive chunking only for PDRF 6-10).
 - Arithmetic core (R1 clauses 9-10.4): range-coder stream, generic
   symbol / single-bit / raw codecs, encode + decode, `Ok`-flagged.
+- Chunk table decode (R1 11.6): raw version + count header, one
+  32-bit integer compressor with 2 instances over a shared corrector
+  bank; adaptive (counts + sizes) and non-adaptive (sizes only) modes.
+- Chunk offset math (first chunk after the table-position field for
+  chunked layouts, at the point-data offset for pointwise R1 11.2;
+  later chunks accumulate byte sizes per the 11.6 NOTE).
 - Integer compressor (R1 clause 10.5): 8/16/32-bit differences with
   wrap mappings, encode + decode.
 
-Out of scope for v0.1: chunk-table decode, layer decode, point
-decompression, LAZ writing. Those are Next slices.
+Out of scope for v0.1: chunk payload framing (first records, layer
+tables), layer decode, point decompression, LAZ writing. Those are
+Next slices.
 
 ## Contracts
 

@@ -23,3 +23,15 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   raw fields, R1 clause 10.5). Round-trip tests incl. extremes,
   determinism, and clean `Ok = False` on truncated input (never a
   raise, never a hang). 13/13 passing, warning-free.
+- Slice 3 framing: `Laz_Spot.Chunks` (R1 11.2/11.5/11.6) decodes the
+  chunk table (raw version + count, then one 32-bit integer
+  compressor with 2 instances) in adaptive and non-adaptive modes,
+  and computes chunk file offsets (pointwise chunks start at the
+  point-data offset; chunked chunks after the 8-byte position field).
+  Rejects version /= 0, empty chunks, negative sizes, short input,
+  and undersized caller buffers via `Ok` (never raises). 21/21
+  passing, warning-free.
+- Spec fix: integer-compressor instances share ONE corrector bank
+  and own only their k distribution (R1 10.5.1); the previous
+  per-codec bank was inverted. `Laz_Spot.Integers` now exposes
+  `Corrector_Bank` + `Integer_Instance`.
