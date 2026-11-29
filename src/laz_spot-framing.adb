@@ -1,0 +1,124 @@
+package body Laz_Spot.Framing
+  with SPARK_Mode => On
+is
+
+   function Has_Point14 (Vlr : Byte_Buffer) return Boolean is
+      Found : Boolean := False;
+   begin
+      if Item_Count (Vlr'Length) = 0 then
+         return False;
+      end if;
+      for I in 0 .. Item_Count (Vlr'Length) - 1 loop
+         if Get_Item (Vlr, I).Item_Type = Point14_Item then
+            Found := True;
+         end if;
+      end loop;
+      return Found;
+   end Has_Point14;
+
+   function Layer_Entry_Count (Vlr : Byte_Buffer) return Natural is
+      Need : Natural := 0;
+   begin
+      if not Has_Point14 (Vlr) then
+         return 0;
+      end if;
+      Need := 1 + Point14_Layers;
+      for I in 0 .. Item_Count (Vlr'Length) - 1 loop
+         declare
+            T : constant Item := Get_Item (Vlr, I);
+         begin
+            if T.Item_Type = RGB14_Item then
+               Need := Need + 1;
+            elsif T.Item_Type = RGBNIR14_Item then
+               Need := Need + 2;
+            elsif T.Item_Type = Wavepacket14_Item then
+               Need := Need + 1;
+            elsif T.Item_Type = Byte14_Item then
+               Need := Need + Natural (T.Item_Size);
+            end if;
+         end;
+      end loop;
+      return Need;
+   end Layer_Entry_Count;
+
+   function Item_Offset (Vlr : Byte_Buffer; Index : Natural) return Natural is
+      Off : Natural := 0;
+   begin
+      if Index > 0 then
+         for I in 0 .. Index - 1 loop
+            Off := Off + Natural (Get_Item (Vlr, I).Item_Size);
+         end loop;
+      end if;
+      return Off;
+   end Item_Offset;
+
+   function LE_U32 (Buf : Byte_Buffer; At_Pos : Natural) return Unsigned_32 is
+     (Unsigned_32 (Buf (At_Pos))
+      or Shift_Left (Unsigned_32 (Buf (At_Pos + 1)), 8)
+      or Shift_Left (Unsigned_32 (Buf (At_Pos + 2)), 16)
+      or Shift_Left (Unsigned_32 (Buf (At_Pos + 3)), 24));
+
+   procedure Decode_Layer_Table
+     (Vlr : Byte_Buffer; Buf : Byte_Buffer; Layer_Pos : Natural;
+      Sizes : out Layer_Array; Num : out Natural;
+      Chunk_Size : out Unsigned_32; Data_Start : out Natural;
+      Ok : in out Boolean)
+   is
+      Need : Natural := 0;
+   begin
+      Num := 0;
+      Chunk_Size := 0;
+      Data_Start := 0;
+      for I in Sizes'Range loop
+         Sizes (I) := 0;
+      end loop;
+      if not Ok then
+         return;
+      end if;
+      Need := Layer_Entry_Count (Vlr);
+      if Need = 0 then
+         Ok := False;
+         return;
+      end if;
+      if Need > Natural'Last / 4 then
+         --  Pathological item list (far beyond one Byte14 item);
+         --  refuse instead of overflowing the table footprint.
+         Ok := False;
+         return;
+      end if;
+      if Need > Sizes'Length then
+         Ok := False;
+         return;
+      end if;
+      if Buf'Length < 4 * Need or else Layer_Pos > Buf'Length - 4 * Need
+      then
+         Ok := False;
+         return;
+      end if;
+      for I in 0 .. Need - 1 loop
+         Sizes (Sizes'First + I) := LE_U32 (Buf, Layer_Pos + 4 * I);
+      end loop;
+      Num := Need;
+      Chunk_Size := Sizes (Sizes'First);
+      if Chunk_Size = 0 then
+         Ok := False;
+         return;
+      end if;
+      Data_Start := Layer_Pos + 4 * Need;
+   end Decode_Layer_Table;
+
+   function Layer_Offset
+     (Sizes : Layer_Array; Index : Natural; Data_Start : Natural)
+      return Natural
+   is
+      Off : Natural := Data_Start;
+   begin
+      if Index > 1 then
+         for I in 1 .. Index - 1 loop
+            Off := Off + Natural (Sizes (Sizes'First + I));
+         end loop;
+      end if;
+      return Off;
+   end Layer_Offset;
+
+end Laz_Spot.Framing;

@@ -1,6 +1,7 @@
 with AUnit.Test_Suites; use AUnit.Test_Suites;
 with Arithmetic_Tests;
 with Chunks_Tests;
+with Framing_Tests;
 with Integer_Tests;
 with Special_Vlr_Tests;
 
@@ -12,6 +13,7 @@ package body All_Suites is
       Result.Add_Test (Arithmetic_Tests.Suite);
       Result.Add_Test (Integer_Tests.Suite);
       Result.Add_Test (Chunks_Tests.Suite);
+      Result.Add_Test (Framing_Tests.Suite);
       Result.Add_Test (Special_Vlr_Tests.Suite);
       return Result;
    end Suite;

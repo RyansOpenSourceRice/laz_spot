@@ -7,14 +7,15 @@ Living direction doc. Updated as part of the change that shifts direction.
 - LAZ Special VLR decode + item validation, SPARK Silver, AUnit + E2E vectors.
 - Arithmetic core + integer compressor (encode + decode), round-trip tested.
 - Chunk table decode (adaptive + non-adaptive) + chunk offset math.
+- Chunk payload framing: first-record split, layer-table decode
+  for formats 6-10 (Table 32).
 - las_spot path dependency (dev pin; index dependency at publish).
 - Alire publish-ready metadata, tagged `v0.1.0`.
 
 ## Next
 
-- Chunk payload framing: first-record split per item, layer table
-  decode for formats 6-10 (R1 11.7).
-- Item layer decode, starting with Point10 (R1 13.1).
+- Item layer decode, starting with Point10 (R1 13.1): field contexts
+  over one shared stream, then Point14 contexts (R1 12.2/14.1).
 - Layered decode for PDRF 6-10.
 - Streaming point decompression API over `Las_Spot.IO` geometry.
 - `laz validate` coherence checks + fuzz corpus for chunk shapes.

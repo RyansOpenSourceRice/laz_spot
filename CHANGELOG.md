@@ -35,3 +35,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   and own only their k distribution (R1 10.5.1); the previous
   per-codec bank was inverted. `Laz_Spot.Integers` now exposes
   `Corrector_Bank` + `Integer_Instance`.
+- Slice 4 framing: `Laz_Spot.Framing` (R1 11.7) splits the
+  uncompressed first record per VLR item and decodes the Table 32
+  layer table (chunk size + 9 Point14 layers + present-item layers,
+  one entry per Byte14 byte) with payload offsets. Empty layers skip
+  positionally. Rejects non-layered VLRs, zero chunk sizes, short
+  tables, and undersized buffers via `Ok`. 25/25 passing,
+  warning-free.
