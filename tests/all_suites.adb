@@ -5,6 +5,7 @@ with Framing_Tests;
 with Gpstime_Tests;
 with Integer_Tests;
 with Point10_Tests;
+with Rgb_Tests;
 with Special_Vlr_Tests;
 
 package body All_Suites is
@@ -18,6 +19,7 @@ package body All_Suites is
       Result.Add_Test (Framing_Tests.Suite);
       Result.Add_Test (Point10_Tests.Suite);
       Result.Add_Test (Gpstime_Tests.Suite);
+      Result.Add_Test (Rgb_Tests.Suite);
       Result.Add_Test (Special_Vlr_Tests.Suite);
       return Result;
    end Suite;

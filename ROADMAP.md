@@ -11,13 +11,13 @@ Living direction doc. Updated as part of the change that shifts direction.
   for formats 6-10 (Table 32).
 - Point10-item decode (R1 13.1) with encode mirror for tests.
 - GPSTime11-item decode (R1 13.2) with encode mirror for tests.
+- RGB12-item decode (R1 13.3) with encode mirror for tests.
 - las_spot path dependency (dev pin; index dependency at publish).
 - Alire publish-ready metadata, tagged `v0.1.0`.
 
 ## Next
 
-- Remaining 0-5 items: RGB12 (13.3), Byte (13.4),
-  Wavepacket13 (13.5).
+- Remaining 0-5 items: Byte (13.4), Wavepacket13 (13.5).
 - Point14-family items with 4-context machinery (R1 12.2/14.1).
 - Layered decode for PDRF 6-10.
 - Streaming point decompression API over `Las_Spot.IO` geometry.

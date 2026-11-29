@@ -65,3 +65,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   64-bit patterns (`Wire_Diff`) so unrepresentable gaps fail via
   `Ok` instead of raising; mult paths only trigger when the gap is
   exactly expressible.
+- Slice 7 item decode: `Laz_Spot.Rgb` (R1 13.3) with per-byte
+  changed bits, red deltas, green riding the red delta, blue riding
+  the truncated mean (clamped at 255), and gray collapse onto red.
+  `Encode_Next` mirrors the predictions for synthetic round-trips
+  covering wraps, clamp corners, and gray/color transitions. 38/38
+  passing, warning-free.
