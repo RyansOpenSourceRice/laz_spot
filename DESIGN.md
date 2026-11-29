@@ -14,7 +14,7 @@
 - **SPARK Silver first.** Payload structs (Special VLR, item records, chunk tables) are bounds-checkable without pointers, same as the LAS side.
 - **Apache-2.0.** Same as `las_spot`, for corporate reuse.
 - **Dev-only path pin.** Root `alire.toml` pins `las_spot` to `../las_spot` so sibling checkouts build today; the pin section is dropped when both crates are on the Alire index.
-- **Codec state is value-sized, not heap-bound.** Symbol storage is discriminant-sized and every table is explicitly constrained (`Symbols => 256`), because unconstrained discriminated objects allocate the maximum - 768 full-size codecs overflowed the test stack. Counts stay `Natural`, distributions stay 32-bit; nothing in R1 needs a >8-bit alphabet.
+- **Codec state is value-sized, not heap-bound.** Symbol storage is discriminant-sized and every table is explicitly constrained (`Symbols => 256`), because unconstrained discriminated objects allocate the maximum - 768 full-size codecs overflowed the test stack. The bound itself is spec-fixed at 516 (GPSTime case arrays, R1 13.2 Table 38); counts stay `Natural`, distributions stay 32-bit.
 - **Caller-sized outputs.** Decoders fill caller-provided arrays and fail cleanly when they do not fit, instead of allocating. No pointers, no heap, no secondary stack surprises under SPARK.
 - **No hangs on corrupt input.** Zero-width intervals (impossible on valid streams, possible on corrupt ones) fail via `Ok = False` instead of looping the renormalizer; every byte read/write is bounds-checked.
 - **Root overflow documented.** Same §29 note as `las_spot`: Alire + GPR + CI + planning docs exceed the soft file budget by design.

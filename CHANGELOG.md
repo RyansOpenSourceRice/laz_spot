@@ -51,5 +51,6 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
 - Footprint fixes: `Symbol_Codec` storage is discriminant-sized
   (unconstrained objects allocate the maximum, which overflowed the
   stack at 768 codecs x 2 contexts); all Point10 tables and banks
-  are now explicitly constrained, and `Max_Symbols` is 256 (no R1
-  alphabet exceeds 8 bits).
+  are now explicitly constrained, and `Max_Symbols` is 516 - the
+  spec's largest alphabet (GPSTime case arrays, R1 13.2 Table 38;
+  the 256 cap first committed here was wrong).

@@ -12,10 +12,11 @@ with Las_Spot.Types; use Las_Spot.Types;
 package Laz_Spot.Arithmetic
   with SPARK_Mode => On
 is
-   --  Largest symbol alphabet anywhere in R1 (8-bit fields);
-   --  k-codecs need at most 33. Caps worst-case codec storage so
-   --  constrained declarations stay small.
-   Max_Symbols : constant := 256;
+   --  Largest symbol alphabet in R1: the GPSTime "case" arrays
+   --  need 516 symbols (13.2 Table 38) and 515 (Point14 GPS case,
+   --  Table 51); everything else is <= 256. Caps worst-case codec
+   --  storage so constrained declarations stay small.
+   Max_Symbols : constant := 516;
 
    subtype Symbol_Count is Natural range 1 .. Max_Symbols;
 
