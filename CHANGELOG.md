@@ -42,3 +42,14 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   positionally. Rejects non-layered VLRs, zero chunk sizes, short
   tables, and undersized buffers via `Ok`. 25/25 passing,
   warning-free.
+- Slice 5 item decode: `Laz_Spot.Point10` (R1 13.1) with changed-bits
+  gating, m/l return maps, streaming medians, k-chained dY/dZ
+  instances, and wrap-safe coordinate math (modular add/sub via
+  unchecked conversion - plain `+`/`-` raises near +/-2**31).
+  `Encode_Next` mirrors the field order for synthetic round-trips.
+  29/29 passing, warning-free.
+- Footprint fixes: `Symbol_Codec` storage is discriminant-sized
+  (unconstrained objects allocate the maximum, which overflowed the
+  stack at 768 codecs x 2 contexts); all Point10 tables and banks
+  are now explicitly constrained, and `Max_Symbols` is 256 (no R1
+  alphabet exceeds 8 bits).

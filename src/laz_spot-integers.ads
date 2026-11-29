@@ -18,15 +18,25 @@ is
    subtype Width_Bits is Natural range 8 .. 32;
 
    --  31 correctors (k = 1 .. 31); k = 0 uses the bank bit codec,
-   --  k = 32 stores nothing (value is Integer_32'First).
+   --  k = 32 stores nothing (value is Integer_32'First). Small
+   --  correctors are individually constrained so a bank has a
+   --  fixed, small footprint (no maximum-size allocation).
    Max_Corrector : constant := 31;
 
-   type Corrector_Array is array (1 .. Max_Corrector) of Symbol_Codec;
+   type Large_Correctors is
+     array (8 .. Max_Corrector) of Symbol_Codec (Symbols => 256);
 
    --  Shared corrector state for one field (one context).
    type Corrector_Bank is record
-      Bits       : Bit_Codec;
-      Correctors : Corrector_Array;
+      Bits : Bit_Codec;
+      C002 : Symbol_Codec (Symbols => 2);
+      C004 : Symbol_Codec (Symbols => 4);
+      C008 : Symbol_Codec (Symbols => 8);
+      C016 : Symbol_Codec (Symbols => 16);
+      C032 : Symbol_Codec (Symbols => 32);
+      C064 : Symbol_Codec (Symbols => 64);
+      C128 : Symbol_Codec (Symbols => 128);
+      C256 : Large_Correctors;
    end record;
 
    --  Per-instance state: the field value selects the instance, and
@@ -64,6 +74,25 @@ is
 
    --  (Re)start one instance for 8-, 16-, or 32-bit differences.
    procedure Init_Instance (I : out Integer_Instance; Bits : Width_Bits);
+
+   --  Encode one pre-differenced value, reporting the k used
+   --  (callers needing k-chained instance selection, e.g. Point10
+   --  dY/dZ, read K_Used; the value mapping is R1 Figure 21).
+   procedure Encode_Diff
+     (Bank : in out Corrector_Bank; Inst : in out Integer_Instance;
+      S : in out Stream;
+      Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
+      C_Value : Integer_32; K_Used : out Natural; Ok : in out Boolean)
+     with Pre => Buf'First = 0;
+
+   --  Decode one value, reporting the k used (R1 Figure 20).
+   procedure Decode_Diff
+     (Bank : in out Corrector_Bank; Inst : in out Integer_Instance;
+      S : in out Stream;
+      Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
+      C_Value : out Integer_32; K_Used : out Natural;
+      Ok : in out Boolean)
+     with Pre => Buf'First = 0;
 
    --  Encode/decode one signed 32-bit difference (call after
    --  Init_Instance (I, 32)).

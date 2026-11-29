@@ -19,16 +19,25 @@ LAZ 1.4 (OGC 24-070r1 / LAZ R1) decompression layer on `las_spot`:
 - Chunk offset math (first chunk after the table-position field for
   chunked layouts, at the point-data offset for pointwise R1 11.2;
   later chunks accumulate byte sizes per the 11.6 NOTE).
+- Point10-item decode (R1 13.1): changed-bits gating, m/l return
+  mapping, per-field symbol/integer codecs, streaming medians,
+  k-chained dY/dZ instance selection, wrap-safe coordinate math.
 - Chunk payload framing (R1 11.7): uncompressed first-record
   split per VLR item, layer-table decode for formats 6-10 (Table 32
   order: chunk size, 9 Point14 layers, then RGB14 / RGBNIR14 /
   Wavepacket14 / per-byte Byte14 only for present items), layer
-  payload offsets. Empty (size-0) layers positionally skip.
+  payload offsets. Empty (size-0) layers skip positionally.
 - Integer compressor (R1 clause 10.5): 8/16/32-bit differences with
   wrap mappings, encode + decode.
 
-Out of scope for v0.1: field-level item decode (layers to points),
-point decompression, LAZ writing. Those are Next slices.
+Out of scope for v0.1: remaining 0-5 items (GPSTime11, RGB12,
+Byte, Wavepacket13), all Point14-family items, point assembly,
+LAZ writing. Those are Next slices.
+
+Verification note: R1 names the two dX instances only as "n = 1"
+vs "n /= 1" without numbering them. This package uses instance 1
+for single-return pulses (matching the dY/dZ +1 rule); confirm
+against reference files before v0.1.
 
 ## Contracts
 

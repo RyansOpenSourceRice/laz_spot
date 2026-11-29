@@ -94,12 +94,15 @@ is
    procedure Init_Bank (B : out Corrector_Bank) is
    begin
       Init_Bits (B.Bits);
-      for K in 1 .. Max_Corrector loop
-         if K <= 8 then
-            Init_Symbols (B.Correctors (K), 2 ** K);
-         else
-            Init_Symbols (B.Correctors (K), 256);
-         end if;
+      Init_Symbols (B.C002, 2);
+      Init_Symbols (B.C004, 4);
+      Init_Symbols (B.C008, 8);
+      Init_Symbols (B.C016, 16);
+      Init_Symbols (B.C032, 32);
+      Init_Symbols (B.C064, 64);
+      Init_Symbols (B.C128, 128);
+      for K in Large_Correctors'Range loop
+         Init_Symbols (B.C256 (K), 256);
       end loop;
    end Init_Bank;
 
@@ -109,16 +112,74 @@ is
       Init_Symbols (I.K, Bits + 1);
    end Init_Instance;
 
-   procedure Encode_C
+   procedure Encode_Corrector
+     (Bank : in out Corrector_Bank; S : in out Stream;
+      Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
+      K : Natural; Sym : Natural; Ok : in out Boolean)
+   is
+   begin
+      case K is
+         when 1 =>
+            Encode_Symbol (Bank.C002, S, Buf, Pos, Sym, Ok);
+         when 2 =>
+            Encode_Symbol (Bank.C004, S, Buf, Pos, Sym, Ok);
+         when 3 =>
+            Encode_Symbol (Bank.C008, S, Buf, Pos, Sym, Ok);
+         when 4 =>
+            Encode_Symbol (Bank.C016, S, Buf, Pos, Sym, Ok);
+         when 5 =>
+            Encode_Symbol (Bank.C032, S, Buf, Pos, Sym, Ok);
+         when 6 =>
+            Encode_Symbol (Bank.C064, S, Buf, Pos, Sym, Ok);
+         when 7 =>
+            Encode_Symbol (Bank.C128, S, Buf, Pos, Sym, Ok);
+         when 8 .. Max_Corrector =>
+            Encode_Symbol (Bank.C256 (K), S, Buf, Pos, Sym, Ok);
+         when others =>
+            Ok := False;
+      end case;
+   end Encode_Corrector;
+
+   procedure Decode_Corrector
+     (Bank : in out Corrector_Bank; S : in out Stream;
+      Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
+      K : Natural; Sym : out Natural; Ok : in out Boolean)
+   is
+   begin
+      Sym := 0;
+      case K is
+         when 1 =>
+            Decode_Symbol (Bank.C002, S, Buf, Pos, Sym, Ok);
+         when 2 =>
+            Decode_Symbol (Bank.C004, S, Buf, Pos, Sym, Ok);
+         when 3 =>
+            Decode_Symbol (Bank.C008, S, Buf, Pos, Sym, Ok);
+         when 4 =>
+            Decode_Symbol (Bank.C016, S, Buf, Pos, Sym, Ok);
+         when 5 =>
+            Decode_Symbol (Bank.C032, S, Buf, Pos, Sym, Ok);
+         when 6 =>
+            Decode_Symbol (Bank.C064, S, Buf, Pos, Sym, Ok);
+         when 7 =>
+            Decode_Symbol (Bank.C128, S, Buf, Pos, Sym, Ok);
+         when 8 .. Max_Corrector =>
+            Decode_Symbol (Bank.C256 (K), S, Buf, Pos, Sym, Ok);
+         when others =>
+            Ok := False;
+      end case;
+   end Decode_Corrector;
+
+   procedure Encode_Diff
      (Bank : in out Corrector_Bank; Inst : in out Integer_Instance;
       S : in out Stream;
       Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
-      C_Value : Integer_32; Ok : in out Boolean)
+      C_Value : Integer_32; K_Used : out Natural; Ok : in out Boolean)
    is
       K      : constant Natural := Find_K (C_Value);
       Mapped : Integer_64;
       High   : Integer_64;
    begin
+      K_Used := K;
       Encode_Symbol (Inst.K, S, Buf, Pos, K, Ok);
       if not Ok then
          return;
@@ -134,12 +195,12 @@ is
             Mapped := Integer_64 (C_Value) - 1;
          end if;
          if K <= 8 then
-            Encode_Symbol
-              (Bank.Correctors (K), S, Buf, Pos, Natural (Mapped), Ok);
+            Encode_Corrector
+              (Bank, S, Buf, Pos, K, Natural (Mapped), Ok);
          else
             High := Mapped / Integer_64 (2 ** (K - 8));
-            Encode_Symbol
-              (Bank.Correctors (K), S, Buf, Pos, Natural (High), Ok);
+            Encode_Corrector
+              (Bank, S, Buf, Pos, K, Natural (High), Ok);
             if Ok then
                Write_Bits
                  (S, Buf, Pos, K - 8,
@@ -148,13 +209,14 @@ is
             end if;
          end if;
       end if;
-   end Encode_C;
+   end Encode_Diff;
 
-   procedure Decode_C
+   procedure Decode_Diff
      (Bank : in out Corrector_Bank; Inst : in out Integer_Instance;
       S : in out Stream;
       Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
-      C_Value : out Integer_32; Ok : in out Boolean)
+      C_Value : out Integer_32; K_Used : out Natural;
+      Ok : in out Boolean)
    is
       K      : Natural := 0;
       Bit    : Boolean := False;
@@ -163,10 +225,12 @@ is
       Mapped : Integer_64 := 0;
    begin
       C_Value := 0;
+      K_Used := 0;
       Decode_Symbol (Inst.K, S, Buf, Pos, K, Ok);
       if not Ok then
          return;
       end if;
+      K_Used := K;
       if K = 0 then
          Decode_Bit (Bank.Bits, S, Buf, Pos, Bit, Ok);
          if Ok then
@@ -175,7 +239,7 @@ is
       elsif K = 32 then
          C_Value := Integer_32'First;
       elsif K <= 31 then
-         Decode_Symbol (Bank.Correctors (K), S, Buf, Pos, Corr, Ok);
+         Decode_Corrector (Bank, S, Buf, Pos, K, Corr, Ok);
          if not Ok then
             return;
          end if;
@@ -202,7 +266,7 @@ is
       else
          Ok := False;
       end if;
-   end Decode_C;
+   end Decode_Diff;
 
    procedure Encode_I32
      (Bank : in out Corrector_Bank; Inst : in out Integer_Instance;
@@ -210,11 +274,12 @@ is
       Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred, Value : Integer_32; Ok : in out Boolean)
    is
+      Dummy : Natural := 0;
    begin
       if not Ok then
          return;
       end if;
-      Encode_C (Bank, Inst, S, Buf, Pos, IDiff32 (Pred, Value), Ok);
+      Encode_Diff (Bank, Inst, S, Buf, Pos, IDiff32 (Pred, Value), Dummy, Ok);
    end Encode_I32;
 
    procedure Decode_I32
@@ -223,13 +288,14 @@ is
       Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred : Integer_32; Value : out Integer_32; Ok : in out Boolean)
    is
-      Diff : Integer_32 := 0;
+      Diff  : Integer_32 := 0;
+      Dummy : Natural := 0;
    begin
       Value := 0;
       if not Ok then
          return;
       end if;
-      Decode_C (Bank, Inst, S, Buf, Pos, Diff, Ok);
+      Decode_Diff (Bank, Inst, S, Buf, Pos, Diff, Dummy, Ok);
       if Ok then
          Value := ISum32 (Pred, Diff);
       end if;
@@ -241,11 +307,12 @@ is
       Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred, Value : Unsigned_16; Ok : in out Boolean)
    is
+      Dummy : Natural := 0;
    begin
       if not Ok then
          return;
       end if;
-      Encode_C (Bank, Inst, S, Buf, Pos, IDiff16 (Pred, Value), Ok);
+      Encode_Diff (Bank, Inst, S, Buf, Pos, IDiff16 (Pred, Value), Dummy, Ok);
    end Encode_I16;
 
    procedure Decode_I16
@@ -254,13 +321,14 @@ is
       Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred : Unsigned_16; Value : out Unsigned_16; Ok : in out Boolean)
    is
-      Diff : Integer_32 := 0;
+      Diff  : Integer_32 := 0;
+      Dummy : Natural := 0;
    begin
       Value := 0;
       if not Ok then
          return;
       end if;
-      Decode_C (Bank, Inst, S, Buf, Pos, Diff, Ok);
+      Decode_Diff (Bank, Inst, S, Buf, Pos, Diff, Dummy, Ok);
       if Ok then
          Value := ISum16 (Pred, Diff);
       end if;
@@ -272,11 +340,12 @@ is
       Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred, Value : Unsigned_8; Ok : in out Boolean)
    is
+      Dummy : Natural := 0;
    begin
       if not Ok then
          return;
       end if;
-      Encode_C (Bank, Inst, S, Buf, Pos, IDiff8 (Pred, Value), Ok);
+      Encode_Diff (Bank, Inst, S, Buf, Pos, IDiff8 (Pred, Value), Dummy, Ok);
    end Encode_I8;
 
    procedure Decode_I8
@@ -285,13 +354,14 @@ is
       Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred : Unsigned_8; Value : out Unsigned_8; Ok : in out Boolean)
    is
-      Diff : Integer_32 := 0;
+      Diff  : Integer_32 := 0;
+      Dummy : Natural := 0;
    begin
       Value := 0;
       if not Ok then
          return;
       end if;
-      Decode_C (Bank, Inst, S, Buf, Pos, Diff, Ok);
+      Decode_Diff (Bank, Inst, S, Buf, Pos, Diff, Dummy, Ok);
       if Ok then
          Value := ISum8 (Pred, Diff);
       end if;

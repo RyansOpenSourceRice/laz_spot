@@ -12,12 +12,15 @@ with Las_Spot.Types; use Las_Spot.Types;
 package Laz_Spot.Arithmetic
   with SPARK_Mode => On
 is
-   Max_Symbols : constant := 1024;
+   --  Largest symbol alphabet anywhere in R1 (8-bit fields);
+   --  k-codecs need at most 33. Caps worst-case codec storage so
+   --  constrained declarations stay small.
+   Max_Symbols : constant := 256;
 
-   subtype Symbol_Index is Natural range 0 .. Max_Symbols - 1;
+   subtype Symbol_Count is Natural range 1 .. Max_Symbols;
 
-   type Count_Array is array (Symbol_Index) of Natural;
-   type Dist_Array is array (Symbol_Index) of Natural;
+   type Count_Array is array (Natural range <>) of Natural;
+   type Dist_Array is array (Natural range <>) of Natural;
 
    --  Current interval of one data stream (R1 Table 15).
    type Stream is record
@@ -26,11 +29,15 @@ is
       Length : Unsigned_32 := 16#FFFF_FFFF#;
    end record;
 
-   --  Adaptive symbol distribution over Symbols outcomes.
-   type Symbol_Codec is record
-      Symbols              : Natural := 2;
-      Counts               : Count_Array := [others => 1];
-      Dist                 : Dist_Array := [others => 0];
+   --  Adaptive symbol distribution over Symbols outcomes. Storage
+   --  is sized by the discriminant (plus one spare slot the codec
+   --  never touches), so a 256-instance field context stays out of
+   --  the megabyte range.
+   type Symbol_Codec (Symbols : Symbol_Count := 2) is record
+      Counts               : Count_Array (0 .. Symbols) :=
+        [others => 1];
+      Dist                 : Dist_Array (0 .. Symbols) :=
+        [others => 0];
       Update_Cycle         : Natural := 0;
       Symbols_Until_Update : Natural := 0;
    end record;
