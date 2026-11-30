@@ -23,8 +23,13 @@ is
       First : Rgb_Triple;
    end record;
 
-   --  (Re)start with the chunk's uncompressed lead item.
-   procedure Init_Context (C : out Rgb14_Context; First : Rgb_Triple);
+    --  (Re)start with the chunk's uncompressed lead item.
+    --  Lead_Ctx is the lead Point14 scanner channel; that context
+    --  starts used with First as its predictor.
+    procedure Init_Context
+      (C : out Rgb14_Context; First : Rgb_Triple;
+       Lead_Ctx : Natural := 0)
+      with Pre => Lead_Ctx <= 3;
 
    --  Next color under point context Pt_Ctx (0..3).
    procedure Decode_Next

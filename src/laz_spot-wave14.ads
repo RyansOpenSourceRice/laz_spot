@@ -25,8 +25,13 @@ is
       First : Packet;
    end record;
 
-   --  (Re)start with the chunk's uncompressed lead packet.
-   procedure Init_Context (C : out Wave14_Context; First : Packet);
+    --  (Re)start with the chunk's uncompressed lead packet.
+    --  Lead_Ctx is the lead Point14 scanner channel; that context
+    --  starts used with First as its predictor (R1 12.2, C++ init).
+    procedure Init_Context
+      (C : out Wave14_Context; First : Packet;
+       Lead_Ctx : Natural := 0)
+      with Pre => Lead_Ctx <= 3;
 
    --  Next packet under point context Pt_Ctx (0..3).
    procedure Decode_Next

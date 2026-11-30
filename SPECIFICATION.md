@@ -36,9 +36,6 @@ LAZ 1.4 (OGC 24-070r1 / LAZ R1) decompression layer on `las_spot`:
 - RGB12-item decode (R1 13.3): per-byte changed bits, red delta,
   green riding the red delta, blue riding the truncated mean (all
   clamped at 255), gray collapse onto red.
-- RGB12-item decode (R1 13.3): per-byte changed bits, red delta,
-  green riding the red delta, blue riding the truncated mean (all
-  clamped at 255), gray collapse onto red.
 - Byte-item decode (R1 13.4): per-byte 256-symbol differences over
   a discriminated n-byte context.
 - Wavepacket13-item decode (R1 13.5): descriptor symbol, 4-way
@@ -52,18 +49,26 @@ LAZ 1.4 (OGC 24-070r1 / LAZ R1) decompression layer on `las_spot`:
   0-5 field logic under four contexts with the 12.2 copy/quirk
   switch rules (quirk predicts from the old context, advances the
   new one's codecs, stores back to the old; Wavepacket14 keeps the
-  running offset-diff in the new context).
+  running offset-diff in the new context). Contexts start from the
+  chunk-lead scanner channel (`Lead_Ctx`); each item restores the
+  pre-switch previous packet into its slot on entry.
+- Chunk-to-point assembly (`Laz_Spot.Assembly`, R1 11-12): chunk
+  table + layer payloads into flat LAS records. Lead record is
+  emitted verbatim; followers decode Point14 then extras in VLR
+  order. Follower items use the fed context, matching
+  `LASreadPoint`/`LASwritePoint` (fresh `U32 context = 0` per
+  point; the POINT14 item only assigns it on a scanner-channel
+  change, so followers see the new channel on a change and 0
+  otherwise).
 - Integer compressor (R1 clause 10.5): 8/16/32-bit differences with
   wrap mappings, encode + decode.
 
-Out of scope for v0.1: chunk-to-point assembly (first records +
-layer payloads into point streams), end-to-end files, LAZ writing.
-Those are the final slices.
+Out of scope for v0.1: end-to-end files, LAZ writing.
 
 Verification note: R1 names the two dX instances only as "n = 1"
 vs "n /= 1" without numbering them. This package uses instance 1
-for single-return pulses (matching the dY/dZ +1 rule); confirm
-against reference files before v0.1.
+for single-return pulses (matching the dY/dZ +1 rule); confirmed
+against LASzip-written reference files (clean-file E2E green).
 
 ## Contracts
 

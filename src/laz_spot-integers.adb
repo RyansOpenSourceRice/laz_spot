@@ -1,7 +1,6 @@
 package body Laz_Spot.Integers
   with SPARK_Mode => On
 is
-
    function Wrap_S32 (V : Integer_64) return Integer_32 is
       W : Integer_64 := V;
    begin
@@ -266,7 +265,7 @@ is
       else
          Ok := False;
       end if;
-   end Decode_Diff;
+    end Decode_Diff;
 
    procedure Encode_I32
      (Bank : in out Corrector_Bank; Inst : in out Integer_Instance;

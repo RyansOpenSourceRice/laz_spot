@@ -1,9 +1,7 @@
 with Ada.Unchecked_Conversion;
-
 package body Laz_Spot.Wave13
   with SPARK_Mode => On
 is
-
    function To_I32 is new Ada.Unchecked_Conversion
      (Unsigned_32, Integer_32);
    function To_U32 is new Ada.Unchecked_Conversion
@@ -155,7 +153,7 @@ is
       P.Dz :=
         From_Bits_32 (Pat_Of (ISum32 (Pat32 (Bits_32 (C.Prev.Dz)), D)));
       C.Prev := P;
-   end Decode_Next;
+    end Decode_Next;
 
    procedure Encode_Next
      (C : in out Wave13_Context; S : in out Stream;

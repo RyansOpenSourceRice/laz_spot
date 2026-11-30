@@ -32,10 +32,13 @@ is
       First_Nir : Unsigned_16 := 0;
    end record;
 
-   --  (Re)start with the chunk's uncompressed lead item.
-   procedure Init_Context
-     (C : out RgbNir14_Context; First_Rgb : Rgb_Triple;
-      First_Nir : Unsigned_16);
+    --  (Re)start with the chunk's uncompressed lead item.
+    --  Lead_Ctx is the lead Point14 scanner channel; that context
+    --  starts used with the lead values as predictors.
+    procedure Init_Context
+      (C : out RgbNir14_Context; First_Rgb : Rgb_Triple;
+       First_Nir : Unsigned_16; Lead_Ctx : Natural := 0)
+      with Pre => Lead_Ctx <= 3;
 
    --  Next color + NIR under point context Pt_Ctx (0..3), from
    --  their layer streams.

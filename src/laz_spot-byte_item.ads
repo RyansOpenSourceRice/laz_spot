@@ -1,3 +1,4 @@
+with Interfaces; use Interfaces;
 with Las_Spot.Types; use Las_Spot.Types;
 with Laz_Spot.Arithmetic; use Laz_Spot.Arithmetic;
 
@@ -24,24 +25,45 @@ is
        and then First'First = 1
        and then First'Length = C.Count;
 
-   --  Next bytes from the stream. V is a 1-based view of n bytes.
-   procedure Decode_Next
-     (C : in out Byte_Context; S : in out Stream;
-      Buf : Byte_Buffer; Pos : in out Natural;
-      V : out Byte_Buffer; Ok : in out Boolean)
-     with Pre => Buf'First = 0
-       and then C.Count > 0
-       and then V'First = 1
-       and then V'Length = C.Count;
+    --  Next bytes from the stream. V is a 1-based view of n bytes.
+    procedure Decode_Next
+      (C : in out Byte_Context; S : in out Stream;
+       Buf : Byte_Buffer; Pos : in out Natural;
+       V : out Byte_Buffer; Ok : in out Boolean)
+      with Pre => Buf'First = 0
+        and then C.Count > 0
+        and then V'First = 1
+        and then V'Length = C.Count;
 
-   --  Store n bytes, advancing the same state.
-   procedure Encode_Next
-     (C : in out Byte_Context; S : in out Stream;
-      Buf : in out Byte_Buffer; Pos : in out Natural;
-      V : Byte_Buffer; Ok : in out Boolean)
-     with Pre => Buf'First = 0
-       and then C.Count > 0
-       and then V'First = 1
-       and then V'Length = C.Count;
+    --  One byte (index I, 1-based) from its own stream. Layered
+    --  BYTE14 chunks (R1 Table 32, layers 14 .. 13 + n) give each
+    --  extra byte its own layer; Decode_Next shares one stream.
+    procedure Decode_Byte
+      (C : in out Byte_Context; I : Natural; S : in out Stream;
+       Buf : Byte_Buffer; Pos : in out Natural;
+       V : out Unsigned_8; Ok : in out Boolean)
+      with Pre => Buf'First = 0
+        and then C.Count > 0
+        and then I in 1 .. C.Count;
+
+    --  Store n bytes, advancing the same state.
+    procedure Encode_Next
+      (C : in out Byte_Context; S : in out Stream;
+       Buf : in out Byte_Buffer; Pos : in out Natural;
+       V : Byte_Buffer; Ok : in out Boolean)
+      with Pre => Buf'First = 0
+        and then C.Count > 0
+        and then V'First = 1
+        and then V'Length = C.Count;
+
+    --  One byte (index I, 1-based) to its own stream. Encode mirror
+    --  of Decode_Byte for building layered test chunks.
+    procedure Encode_Byte
+      (C : in out Byte_Context; I : Natural; S : in out Stream;
+       Buf : in out Byte_Buffer; Pos : in out Natural;
+       V : Unsigned_8; Ok : in out Boolean)
+      with Pre => Buf'First = 0
+        and then C.Count > 0
+        and then I in 1 .. C.Count;
 
 end Laz_Spot.Byte_Item;

@@ -82,3 +82,16 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
 - Slice 10 wrappers: `Laz_Spot.Rgb14`, `.RgbNir14`, `.Byte14`,
   `.Wave14` (R1 14.2-14.5) reusing the 0-5 field logic under the
   12.2 copy/quirk rules. 53/53 passing, warning-free.
+- Assembly: `Laz_Spot.Assembly` decodes the chunk table + layer
+  payloads into flat LAS records (lead verbatim, followers in VLR
+  order). Follower items use the fed context, matching
+  `LASreadPoint`/`LASwritePoint` (fresh `U32 context = 0` per
+  point; new channel on a change, 0 otherwise). R1 14.x contexts
+  start from the chunk-lead scanner channel with pre-switch
+  previous-packet restore per slot.
+- E2E vs the LASzip C++ reference writer: 8/8 clean files PASS
+  (formats 9/10 incl. extra bytes) plus 17/17 regression vectors
+  green. Rotating-channel wave files written by lazrs 0.8.2 diverge
+  from the spec wire order (its own reader disagrees with its
+  writer; the reference reader agrees with this crate), so those
+  inputs stay red by design.

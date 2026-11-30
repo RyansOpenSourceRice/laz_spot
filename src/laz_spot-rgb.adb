@@ -101,43 +101,52 @@ is
          V.Green := V.Red;
          V.Blue := V.Red;
       else
+         --  R1 Table 42 and LASzip v2/v3: the stored order
+         --  is red-lo, red-hi, green-lo, BLUE-lo, green-hi, blue-hi.
+         --  Unstored bytes keep the previous item's byte (not the
+         --  clamped prediction); stored bytes add their delta to the
+         --  clamped prediction. Diff_Gl/Gh use the final Green bytes.
          Diff_Rl := Integer (Rl) - Integer (Lo (C.Prev.Red));
          Diff_Rh := Integer (Rh) - Integer (Hi (C.Prev.Red));
-         Gl := Clamp255 (Integer (Lo (C.Prev.Green)) + Diff_Rl);
-         Gh := Clamp255 (Integer (Hi (C.Prev.Green)) + Diff_Rh);
+         Gl := Lo (C.Prev.Green);
          if ((Cv / 4) mod 2) = 1 then
             Decode_Byte
-              (C.Green_Lo, S, Buf, Pos, Gl, Gl, Ok);
+              (C.Green_Lo, S, Buf, Pos,
+               Clamp255 (Integer (Lo (C.Prev.Green)) + Diff_Rl), Gl, Ok);
             if not Ok then
                return;
             end if;
          end if;
+         Diff_Gl := Integer (Gl) - Integer (Lo (C.Prev.Green));
+         Bl := Lo (C.Prev.Blue);
+         if ((Cv / 16) mod 2) = 1 then
+            Decode_Byte
+              (C.Blue_Lo, S, Buf, Pos,
+               Clamp255
+                 (Integer (Lo (C.Prev.Blue)) + (Diff_Rl + Diff_Gl) / 2),
+               Bl, Ok);
+            if not Ok then
+               return;
+            end if;
+         end if;
+         Gh := Hi (C.Prev.Green);
          if ((Cv / 8) mod 2) = 1 then
             Decode_Byte
-              (C.Green_Hi, S, Buf, Pos, Gh, Gh, Ok);
+              (C.Green_Hi, S, Buf, Pos,
+               Clamp255 (Integer (Hi (C.Prev.Green)) + Diff_Rh), Gh, Ok);
             if not Ok then
                return;
             end if;
          end if;
          V.Green := Assemble (Gl, Gh);
-         Diff_Gl := Integer (Gl) - Integer (Lo (C.Prev.Green));
          Diff_Gh := Integer (Gh) - Integer (Hi (C.Prev.Green));
-         Bl :=
-           Clamp255
-             (Integer (Lo (C.Prev.Blue)) + (Diff_Rl + Diff_Gl) / 2);
-         Bh :=
-           Clamp255
-             (Integer (Hi (C.Prev.Blue)) + (Diff_Rh + Diff_Gh) / 2);
-         if ((Cv / 16) mod 2) = 1 then
-            Decode_Byte
-              (C.Blue_Lo, S, Buf, Pos, Bl, Bl, Ok);
-            if not Ok then
-               return;
-            end if;
-         end if;
+         Bh := Hi (C.Prev.Blue);
          if ((Cv / 32) mod 2) = 1 then
             Decode_Byte
-              (C.Blue_Hi, S, Buf, Pos, Bh, Bh, Ok);
+              (C.Blue_Hi, S, Buf, Pos,
+               Clamp255
+                 (Integer (Hi (C.Prev.Blue)) + (Diff_Rh + Diff_Gh) / 2),
+               Bh, Ok);
             if not Ok then
                return;
             end if;
@@ -179,10 +188,10 @@ is
          Cv := Cv + 64;
          Gl := Clamp255 (Integer (Lo (C.Prev.Green)) + Diff_Rl);
          Gh := Clamp255 (Integer (Hi (C.Prev.Green)) + Diff_Rh);
-         if Lo (V.Green) /= Gl then
+         if Lo (V.Green) /= Lo (C.Prev.Green) then
             Cv := Cv + 4;
          end if;
-         if Hi (V.Green) /= Gh then
+         if Hi (V.Green) /= Hi (C.Prev.Green) then
             Cv := Cv + 8;
          end if;
          Bl :=
@@ -195,10 +204,10 @@ is
              (Integer (Hi (C.Prev.Blue))
               + (Diff_Rh + Integer (Hi (V.Green))
                 - Integer (Hi (C.Prev.Green))) / 2);
-         if Lo (V.Blue) /= Bl then
+         if Lo (V.Blue) /= Lo (C.Prev.Blue) then
             Cv := Cv + 16;
          end if;
-         if Hi (V.Blue) /= Bh then
+         if Hi (V.Blue) /= Hi (C.Prev.Blue) then
             Cv := Cv + 32;
          end if;
       end if;
@@ -226,16 +235,16 @@ is
                return;
             end if;
          end if;
-         if ((Cv / 8) mod 2) = 1 then
+         if ((Cv / 16) mod 2) = 1 then
             Encode_Byte
-              (C.Green_Hi, S, Buf, Pos, Gh, Hi (V.Green), Ok);
+              (C.Blue_Lo, S, Buf, Pos, Bl, Lo (V.Blue), Ok);
             if not Ok then
                return;
             end if;
          end if;
-         if ((Cv / 16) mod 2) = 1 then
+         if ((Cv / 8) mod 2) = 1 then
             Encode_Byte
-              (C.Blue_Lo, S, Buf, Pos, Bl, Lo (V.Blue), Ok);
+              (C.Green_Hi, S, Buf, Pos, Gh, Hi (V.Green), Ok);
             if not Ok then
                return;
             end if;

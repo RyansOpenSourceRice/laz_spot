@@ -2,12 +2,17 @@ package body Laz_Spot.Rgb14
   with SPARK_Mode => On
 is
 
-   procedure Init_Context (C : out Rgb14_Context; First : Rgb_Triple) is
-   begin
-      C.Used := [others => False];
-      C.Cur := 0;
-      C.First := First;
-   end Init_Context;
+    procedure Init_Context
+      (C : out Rgb14_Context; First : Rgb_Triple;
+       Lead_Ctx : Natural := 0)
+    is
+    begin
+       C.Used := [others => False];
+       C.Cur := Lead_Ctx;
+       C.First := First;
+       Rgb.Init_Context (C.Ctx (Lead_Ctx), First);
+       C.Used (Lead_Ctx) := True;
+    end Init_Context;
 
    --  Resolve the working context for Pt_Ctx, applying the 12.2
    --  copy/quirk rules. Sets Use_Ctx and, for the quirk path,
@@ -43,25 +48,29 @@ is
       Buf : Byte_Buffer; Pos : in out Natural;
       V : out Rgb_Triple; Ok : in out Boolean)
    is
-      Use_Ctx    : Natural := Pt_Ctx;
-      Quirk_From : Natural := Pt_Ctx;
-      Quirk      : Boolean := False;
-      Saved      : Rgb_Triple;
-   begin
-      V := C.First;
-      if not Ok then
-         return;
-      end if;
-      Enter (C, Pt_Ctx, Use_Ctx, Quirk_From, Quirk);
-      if Quirk then
-         Saved := C.Ctx (Use_Ctx).Prev;
-         C.Ctx (Use_Ctx).Prev := C.Ctx (Quirk_From).Prev;
-         Rgb.Decode_Next (C.Ctx (Use_Ctx), S, Buf, Pos, V, Ok);
-         if not Ok then
-            return;
-         end if;
-         C.Ctx (Quirk_From).Prev := V;
-         C.Ctx (Use_Ctx).Prev := Saved;
+       Use_Ctx    : Natural := Pt_Ctx;
+       Quirk_From : Natural := Pt_Ctx;
+       Quirk      : Boolean := False;
+    begin
+       V := C.First;
+       if not Ok then
+          return;
+       end if;
+       Enter (C, Pt_Ctx, Use_Ctx, Quirk_From, Quirk);
+        if Quirk then
+           --  R1 12.2: borrow predictors from the old context, write
+           --  the result back to the old context, new keeps its saved item.
+           declare
+              Saved : constant Rgb_Triple := C.Ctx (Use_Ctx).Prev;
+           begin
+              C.Ctx (Use_Ctx).Prev := C.Ctx (Quirk_From).Prev;
+              Rgb.Decode_Next (C.Ctx (Use_Ctx), S, Buf, Pos, V, Ok);
+              if not Ok then
+                 return;
+              end if;
+              C.Ctx (Quirk_From).Prev := V;
+              C.Ctx (Use_Ctx).Prev := Saved;
+           end;
       else
          Rgb.Decode_Next (C.Ctx (Use_Ctx), S, Buf, Pos, V, Ok);
          if not Ok then
@@ -78,24 +87,26 @@ is
       Buf : in out Byte_Buffer; Pos : in out Natural;
       V : Rgb_Triple; Ok : in out Boolean)
    is
-      Use_Ctx    : Natural := Pt_Ctx;
-      Quirk_From : Natural := Pt_Ctx;
-      Quirk      : Boolean := False;
-      Saved      : Rgb_Triple;
-   begin
-      if not Ok then
-         return;
-      end if;
-      Enter (C, Pt_Ctx, Use_Ctx, Quirk_From, Quirk);
-      if Quirk then
-         Saved := C.Ctx (Use_Ctx).Prev;
-         C.Ctx (Use_Ctx).Prev := C.Ctx (Quirk_From).Prev;
-         Rgb.Encode_Next (C.Ctx (Use_Ctx), S, Buf, Pos, V, Ok);
-         if not Ok then
-            return;
-         end if;
-         C.Ctx (Quirk_From).Prev := V;
-         C.Ctx (Use_Ctx).Prev := Saved;
+       Use_Ctx    : Natural := Pt_Ctx;
+       Quirk_From : Natural := Pt_Ctx;
+       Quirk      : Boolean := False;
+    begin
+       if not Ok then
+          return;
+       end if;
+       Enter (C, Pt_Ctx, Use_Ctx, Quirk_From, Quirk);
+        if Quirk then
+           declare
+              Saved : constant Rgb_Triple := C.Ctx (Use_Ctx).Prev;
+           begin
+              C.Ctx (Use_Ctx).Prev := C.Ctx (Quirk_From).Prev;
+              Rgb.Encode_Next (C.Ctx (Use_Ctx), S, Buf, Pos, V, Ok);
+              if not Ok then
+                 return;
+              end if;
+              C.Ctx (Quirk_From).Prev := V;
+              C.Ctx (Use_Ctx).Prev := Saved;
+           end;
       else
          Rgb.Encode_Next (C.Ctx (Use_Ctx), S, Buf, Pos, V, Ok);
          if not Ok then
