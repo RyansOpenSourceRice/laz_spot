@@ -20,6 +20,7 @@ jobs:
     needs: pre-commit
     steps:
       - uses: actions/checkout@v4
+      - run: git clone --depth 1 https://github.com/RyansOpenSourceRice/las_spot.git ../las_spot
       - uses: alire-project/setup-alire@v3
       - run: alr toolchain --select --local gnat_native gprbuild --disable-assistant
       - run: ./check.sh
