@@ -2,7 +2,7 @@
 
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`). Updated as part of the change.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-09
 
 ### Added
 - Repo bootstrap mirroring `las_spot` standards: `alire.toml` (depends on
@@ -10,7 +10,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   docs, CI skeleton, `GOVERNANCE.md` with open maintainership and succession.
 - `CITATION.cff` with full author name by operator direction.
 - `check.sh`: one-command local verify (lib build + tests build +
-  AUnit/E2E run), also used by the CI `test` job.
+  AUnit/E2E/fuzz run + example build/smoke), also used by the CI
+  `test` job.
 - Slice 1 LAZ Special VLR: `Laz_Spot.Special_Vlr` (Table 8 payload,
   item records, version/option/chunking predicates, Table 14
   combination checks vs point format + record length). E2E builds a
@@ -89,9 +90,29 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   point; new channel on a change, 0 otherwise). R1 14.x contexts
   start from the chunk-lead scanner channel with pre-switch
   previous-packet restore per slot.
-- E2E vs the LASzip C++ reference writer: 8/8 clean files PASS
-  (formats 9/10 incl. extra bytes) plus 17/17 regression vectors
-  green. Rotating-channel wave files written by lazrs 0.8.2 diverge
-  from the spec wire order (its own reader disagrees with its
-  writer; the reference reader agrees with this crate), so those
-  inputs stay red by design.
+- Reference-vector E2E: `tests/vectors` holds LASzip-written
+  LAS/LAZ pairs for formats 0-10 plus an extra-bytes pair. Both
+  `Laz_Spot.Assembly` and `Laz_Spot.Reader` reproduce the
+  uncompressed records byte-for-byte. The generator source and
+  SHA-256 hashes are committed beside the vectors.
+- `Laz_Spot.File_Info`: LAZ VLR discovery, compression-bit
+  normalization (`0x80 | format`), params/items, and raw-LAS
+  pass-through without changing `las_spot`.
+- `Laz_Spot.Reader`: streaming point batches over `Las_Spot.IO`
+  with caller-sized chunk, point, and table capacities; raw,
+  pointwise, pointwise-chunked, and layered compressors.
+- `Laz_Spot.Coherence`: header/VLR/compressor/chunking/chunk-table/
+  size/count/layer consistency report.
+- Malformed-shape fuzz corpus (`fuzz/seeds`, 12 seeds) and an
+  AUnit no-raise/no-hang harness.
+- Example tools: `laz_info`, `laz_validate`, `laz_decode`, and a
+  streaming `laz_decompress IN.laz OUT.las` that strips the LAZ
+  VLR, clears the compression marker, copies VLRs/EVLRs, preserves
+  internal WDP offsets, and matches the reference LAS layout.
+- CI: `test` checks out the `las_spot` sibling, `sast` runs
+  OpenGrep, and `prove.sh` targets laz_spot units. Silver proof
+  remediation is tracked separately and is not yet a blocking gate.
+- Rotating-channel wave files written by lazrs 0.8.2 diverge from
+  the LASzip wire order (its own reader disagrees with its writer;
+  the reference reader agrees with this crate), so those inputs
+  remain outside the reference-vector set.

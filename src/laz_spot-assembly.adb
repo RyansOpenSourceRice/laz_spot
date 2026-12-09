@@ -748,6 +748,262 @@ is
       end;
    end Decode_Chunk_610;
 
+   procedure Build_Config
+     (Vlr : Byte_Buffer; Format : Natural; Rec_Len : Natural;
+      V_Chunk_Size : Unsigned_32; Compressor : Unsigned_16;
+      Config : out Chunk_Config; Ok : in out Boolean)
+   is
+      C  : Chunk_Config;
+      EB : Natural := 0;
+      Off : Natural := 0;
+   begin
+      C.Format := Format;
+      C.Rec_Len := Rec_Len;
+      C.V_Chunk_Size := V_Chunk_Size;
+      C.Compressor := Compressor;
+      C.For_14 := Format >= 6;
+      C.Chunked := Compressor /= No_Compression
+        and then Compressor /= Pointwise;
+      C.Adaptive := V_Chunk_Size = Adaptive_Zero
+        or else V_Chunk_Size = Adaptive_Max;
+      C.N_Items := 0;
+      C.Has_Gps := False;
+      C.Has_Rgb := False;
+      C.Has_Wave := False;
+      C.Has_Rgb14 := False;
+      C.Has_Nir := False;
+      C.Has_Wave14 := False;
+      C.Byte_N := 0;
+      C.Byte_Off := 0;
+
+      if not Ok then
+         Config := C;
+         return;
+      end if;
+
+      if not Compressor_Valid_For_Format
+        (Compressor, Unsigned_8 (Format))
+      then
+         Ok := False;
+         Config := C;
+         return;
+      end if;
+
+      --  Raw LAS needs no LAZ item list.
+      if Compressor = No_Compression then
+         Config := C;
+         return;
+      end if;
+
+      if not Special_Vlr.Payload_Complete (Vlr'Length) then
+         Ok := False;
+         Config := C;
+         return;
+      end if;
+      C.N_Items := Special_Vlr.Item_Count (Vlr'Length);
+      if C.N_Items = 0 then
+         Ok := False;
+         Config := C;
+         return;
+      end if;
+
+      for I in 0 .. C.N_Items - 1 loop
+         declare
+            Item : constant Special_Vlr.Item := Get_Item (Vlr, I);
+         begin
+            if not Item_Size_Ok (Item) then
+               Ok := False;
+               Config := C;
+         return;
+            end if;
+            if Item.Item_Version
+              /= Expected_Item_Version (Item.Item_Type, Compressor)
+            then
+               Ok := False;
+               Config := C;
+         return;
+            end if;
+            if I = 0 then
+               if (if C.For_14 then Item.Item_Type /= 10
+                   else Item.Item_Type /= 6)
+               then
+                  Ok := False;
+                  Config := C;
+         return;
+               end if;
+            elsif not C.For_14 then
+               case Item.Item_Type is
+                  when 7 =>
+                     if C.Has_Gps then
+                        Ok := False;
+                        Config := C;
+         return;
+                     end if;
+                     C.Has_Gps := True;
+                     EB := EB + 8;
+                  when 8 =>
+                     if C.Has_Rgb then
+                        Ok := False;
+                        Config := C;
+         return;
+                     end if;
+                     C.Has_Rgb := True;
+                     EB := EB + 6;
+                  when 9 =>
+                     if C.Has_Wave then
+                        Ok := False;
+                        Config := C;
+         return;
+                     end if;
+                     C.Has_Wave := True;
+                     EB := EB + 29;
+                  when 0 =>
+                     if C.Byte_N > 0 then
+                        Ok := False;
+                        Config := C;
+         return;
+                     end if;
+                     C.Byte_N := Natural (Item.Item_Size);
+                     EB := EB + C.Byte_N;
+                  when others =>
+                     Ok := False;
+                     Config := C;
+         return;
+               end case;
+            else
+               case Item.Item_Type is
+                  when 11 =>
+                     if C.Has_Rgb14 or C.Has_Nir then
+                        Ok := False;
+                        Config := C;
+         return;
+                     end if;
+                     C.Has_Rgb14 := True;
+                     EB := EB + 6;
+                  when 12 =>
+                     if C.Has_Rgb14 or C.Has_Nir then
+                        Ok := False;
+                        Config := C;
+         return;
+                     end if;
+                     C.Has_Nir := True;
+                     EB := EB + 8;
+                  when 13 =>
+                     if C.Has_Wave14 then
+                        Ok := False;
+                        Config := C;
+         return;
+                     end if;
+                     C.Has_Wave14 := True;
+                     EB := EB + 29;
+                  when 14 =>
+                     if C.Byte_N > 0 then
+                        Ok := False;
+                        Config := C;
+         return;
+                     end if;
+                     C.Byte_N := Natural (Item.Item_Size);
+                     EB := EB + C.Byte_N;
+                  when others =>
+                     Ok := False;
+                     Config := C;
+         return;
+               end case;
+            end if;
+         end;
+      end loop;
+
+      if C.Byte_N > Max_Extra then
+         Ok := False;
+         Config := C;
+         return;
+      end if;
+      if not C.For_14 then
+         if C.Has_Gps /= (Format in 1 | 3 | 4 | 5)
+           or else C.Has_Rgb /= (Format in 2 | 3 | 5)
+           or else C.Has_Wave /= (Format in 4 | 5)
+         then
+            Ok := False;
+            Config := C;
+            return;
+         end if;
+      else
+         if (Format = 7 and not C.Has_Rgb14)
+           or else (Format = 8 and not C.Has_Nir)
+           or else (Format = 9
+                    and (not C.Has_Wave14
+                         or C.Has_Rgb14 or C.Has_Nir))
+           or else (Format = 10
+                    and (not C.Has_Nir or not C.Has_Wave14))
+         then
+            Ok := False;
+            Config := C;
+            return;
+         end if;
+      end if;
+      if Base_Rec_Len (Format) + EB /= Rec_Len then
+         Ok := False;
+         Config := C;
+         return;
+      end if;
+      if C.Byte_N > 0 then
+         Off := 0;
+         for I in 0 .. C.N_Items - 1 loop
+            declare
+               Item : constant Special_Vlr.Item := Get_Item (Vlr, I);
+            begin
+               if (if C.For_14 then Item.Item_Type = 14
+                   else Item.Item_Type = 0)
+               then
+                  C.Byte_Off := Off;
+               end if;
+               Off := Off + Natural (Item.Item_Size);
+            end;
+         end loop;
+      end if;
+      if not Chunking_Valid_For_Format
+        (V_Chunk_Size, Unsigned_8 (Format))
+      then
+         Ok := False;
+         Config := C;
+         return;
+      end if;
+      Config := C;
+   end Build_Config;
+
+   procedure Decode_Chunk
+     (Vlr : Byte_Buffer; Config : Chunk_Config; File : Byte_Buffer;
+      FPos : Natural; Count : Unsigned_64;
+      Points : out Byte_Buffer; Got : out Unsigned_64;
+      Ok : in out Boolean)
+   is
+      Cursor : Natural := 0;
+   begin
+      Got := 0;
+      for I in Points'Range loop
+         Points (I) := 0;
+      end loop;
+      if not Ok then
+         return;
+      end if;
+      if Config.For_14 then
+         Decode_Chunk_610
+           (Vlr, File, FPos, Count, Config.Format, Config.Rec_Len,
+            Config.N_Items, Config.Has_Rgb14, Config.Has_Nir,
+            Config.Has_Wave14, Config.Byte_N, Points, Cursor, Ok);
+      else
+         Decode_Chunk_05
+           (Vlr, File, FPos, Count, Config.Format, Config.Rec_Len,
+            Config.N_Items, Config.Has_Gps, Config.Has_Rgb,
+            Config.Has_Wave, Config.Byte_N, Config.Byte_Off,
+            Points, Cursor, Ok);
+      end if;
+      if not Ok then
+         return;
+      end if;
+      Got := Count;
+   end Decode_Chunk;
+
    procedure Decode_Points
      (Vlr : Byte_Buffer; File : Byte_Buffer;
       Points_At : Natural; Table_Pos : Natural;

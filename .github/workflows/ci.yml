@@ -20,10 +20,17 @@ jobs:
     needs: pre-commit
     steps:
       - uses: actions/checkout@v4
-      - run: git clone --depth 1 https://github.com/RyansOpenSourceRice/las_spot.git ../las_spot
+        with:
+          path: laz_spot
+      - uses: actions/checkout@v4
+        with:
+          repository: RyansOpenSourceRice/las_spot
+          path: las_spot
       - uses: alire-project/setup-alire@v3
       - run: alr toolchain --select --local gnat_native gprbuild --disable-assistant
+        working-directory: laz_spot
       - run: ./check.sh
+        working-directory: laz_spot
   sast:
     runs-on: ubuntu-latest
     needs: pre-commit
@@ -32,4 +39,7 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
-      - run: echo "OpenGrep scan — wire up on first source drop"
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh | bash
+          export PATH="$HOME/.local/bin:$PATH"
+          opengrep scan --config auto --error .

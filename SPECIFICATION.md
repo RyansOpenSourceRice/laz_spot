@@ -62,8 +62,32 @@ LAZ 1.4 (OGC 24-070r1 / LAZ R1) decompression layer on `las_spot`:
   otherwise).
 - Integer compressor (R1 clause 10.5): 8/16/32-bit differences with
   wrap mappings, encode + decode.
+- File discovery and header normalization (`Laz_Spot.File_Info`):
+  LAZ stores the logical PDRF with compression bits 6-7 set
+  (values 128-138 map to 0-10). This package masks those bits,
+  records the compression marker separately, walks the VLR chain,
+  and validates the Special VLR against the normalized header.
+- Streaming decompression (`Laz_Spot.Reader`): chunk-at-a-time
+  decoding over `Las_Spot.IO` geometry into caller-sized point
+  batches. Raw (0), pointwise (1), pointwise-chunked (2), and
+  layered chunked (3) compressors are supported. Chunked files do
+  not require the whole file in memory. Capacity is explicit
+  through `Max_Chunk_Bytes`, `Max_Chunk_Points`,
+  `Max_Table_Bytes`, and `Max_Point_Bytes`.
+- Whole-file coherence (`Laz_Spot.Coherence`): header/VLR checks,
+  compressor and adaptive-chunk rules, chunk-table geometry,
+  per-chunk size and count consistency, and layered-table fit for
+  PDRF 6-10.
+- Reference-vector E2E (`tests/vectors`): formats 0-10 and an
+  extra-bytes file, written by the LASzip reference writer, are
+  decoded through both `Assembly` and `Reader` and compared
+  byte-for-byte with the matching uncompressed LAS.
+- Malformed-shape corpus (`fuzz/seeds`): truncated headers/VLRs,
+  bad item versions, impossible chunk shapes, and garbage must
+  fail through `Ok = False` without an escaping exception or an
+  unbounded loop.
 
-Out of scope for v0.1: end-to-end files, LAZ writing.
+Out of scope for v0.1: LAZ writing and Alire index publication.
 
 Verification note: R1 names the two dX instances only as "n = 1"
 vs "n /= 1" without numbering them. This package uses instance 1
@@ -72,13 +96,22 @@ against LASzip-written reference files (clean-file E2E green).
 
 ## Contracts
 
-- All public packages `SPARK_Mode => On`.
-- LAS structures come from `las_spot`; this crate never re-parses them.
+- Pure packages are `SPARK_Mode => On`. The file-system boundary
+  (`Laz_Spot.File_Info`, `Laz_Spot.Reader`, `Laz_Spot.Coherence`) is
+  `SPARK_Mode => Off`; all parsing and codec logic behind it stays in
+  proved packages.
+- LAS structures come from `las_spot`; this crate never re-parses
+  them. The one LAZ-specific header transform is masking the
+  compression bits in `Laz_Spot.File_Info`.
 - Malformed input returns `False`/empty results, never raises unhandled
   exceptions across the API boundary.
 - Layouts match LAZ 1.4 R1 little-endian structs. Parse/serialize
   round-trips are bit-identical.
-- `gnatprove --mode=silver` clean. AUnit + E2E vector tests on every change.
+- AUnit + E2E vector tests and the malformed-shape corpus run on every
+  change.
+- Silver proof is the target contract. `./prove.sh` targets the
+  `laz_spot` units; current proof remediation is tracked separately and
+  is not yet a blocking CI gate.
 
 ## References
 
