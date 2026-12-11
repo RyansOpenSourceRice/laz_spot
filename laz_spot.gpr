@@ -21,7 +21,7 @@ project Laz_Spot is
          "--level=2",
          "--checks-as-errors=on",
          "--warnings=continue",
-         "--steps=20000",
+         "--steps=100000",
          "--ce-steps=1000",
          "--timeout=20",
          "--memlimit=4000",

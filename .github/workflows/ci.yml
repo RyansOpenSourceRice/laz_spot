@@ -10,8 +10,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: 3.x
       - run: pip install pre-commit && pre-commit run --all-files --show-diff-on-failure
@@ -19,14 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     needs: pre-commit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: laz_spot
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: RyansOpenSourceRice/las_spot
           path: las_spot
-      - uses: alire-project/setup-alire@v3
+      - uses: alire-project/setup-alire@b607671067a8ca5d7b7f4a12dadb4dc009cd2cc7 # v3
       - run: alr toolchain --select --local gnat_native gprbuild --disable-assistant
         working-directory: laz_spot
       - run: ./check.sh
@@ -36,14 +36,14 @@ jobs:
     needs: pre-commit
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: laz_spot
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: RyansOpenSourceRice/las_spot
           path: las_spot
-      - uses: alire-project/setup-alire@v3
+      - uses: alire-project/setup-alire@b607671067a8ca5d7b7f4a12dadb4dc009cd2cc7 # v3
       - run: alr toolchain --select --local gnat_native gprbuild --disable-assistant
         working-directory: laz_spot
       - run: alr install gnatprove
@@ -56,9 +56,13 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: |
-          curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh | bash
+          # Download the installer first instead of piping it into a shell;
+          # the installer verifies the release signature when cosign exists.
+          curl -fsSL -o "$RUNNER_TEMP/opengrep-install.sh" \
+            https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh
+          bash "$RUNNER_TEMP/opengrep-install.sh"
           export PATH="$HOME/.opengrep/cli/latest:$HOME/.local/bin:$PATH"
           opengrep --version
           opengrep scan --config auto --error .

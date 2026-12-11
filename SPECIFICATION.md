@@ -115,7 +115,7 @@ against LASzip-written reference files (clean-file E2E green).
   change.
 - Silver proof is a blocking contract for every `laz_spot` unit except
   `Laz_Spot.Assembly`. CI runs `./prove.sh` at `--level=2` with
-  `--checks-as-errors=on`, bounded steps/time (20 s, 20 000 steps) and
+  `--checks-as-errors=on`, bounded steps/time (20 s, 100 000 steps) and
   `--no-inlining`, and fails on any unproved check.
 - Documented proof debt: `Laz_Spot.Assembly` is flow-verified in the
   gate but not yet Silver-proven. Its five decoder contexts are
