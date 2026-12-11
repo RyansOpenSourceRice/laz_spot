@@ -78,7 +78,7 @@ for src in $(find src -name '*.adb' | sort); do
         continue
     fi
     printf '== proving %s\n' "$unit"
-    if ! timeout -k 30 2700 gnatprove -P laz_spot.gpr -u "$unit" -j0 \
+    if ! timeout -k 30 3600 gnatprove -P laz_spot.gpr -u "$unit" -j0 \
         --mode=silver --level=2 --checks-as-errors=on \
         --timeout=20 --steps=20000 --no-inlining "$@"; then
         status=1

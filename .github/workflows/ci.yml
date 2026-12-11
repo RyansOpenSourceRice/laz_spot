@@ -46,7 +46,8 @@ jobs:
       - uses: alire-project/setup-alire@v3
       - run: alr toolchain --select --local gnat_native gprbuild --disable-assistant
         working-directory: laz_spot
-      - run: ./prove.sh
+      - run: alr install gnatprove
+      - run: alr exec -- ./prove.sh
         working-directory: laz_spot
   sast:
     runs-on: ubuntu-latest
@@ -58,5 +59,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh | bash
-          export PATH="$HOME/.local/bin:$PATH"
+          export PATH="$HOME/.opengrep/cli/latest:$HOME/.local/bin:$PATH"
+          opengrep --version
           opengrep scan --config auto --error .
