@@ -46,13 +46,13 @@ is
      (C : in out Gpstime_Context; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       G : out IEEE_Float_64; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
 
    --  Store one GPS time (Table 37 order), advancing the same state.
    procedure Encode_Next
      (C : in out Gpstime_Context; S : in out Stream;
       Buf : in out Byte_Buffer; Pos : in out Natural;
       G : IEEE_Float_64; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
 
 end Laz_Spot.Gpstime;

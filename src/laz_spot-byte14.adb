@@ -5,17 +5,28 @@ package body Laz_Spot.Byte14
 is
 
     procedure Init_One
-      (C : in out Byte14_Context; Idx : Natural; First : Byte_Buffer);
+      (C : in out Byte14_Context; Idx : Natural; First : Byte_Buffer)
+      with Pre => C.Count > 0
+        and then Idx <= 3
+        and then First'First = 1
+        and then First'Length = C.Count;
 
     procedure Init_Context
       (C : out Byte14_Context; First : Byte_Buffer;
        Lead_Ctx : Natural := 0)
     is
+       N   : constant Natural := C.Count;
+       Tmp : Byte14_Context (N);
     begin
-       C.Used := [others => False];
-       C.Cur := Lead_Ctx;
-       C.First := First;
-       Init_One (C, Lead_Ctx, First);
+       Tmp.First := First;
+       Byte_Item.Init_Context (Tmp.Ctx.C0, First);
+       Byte_Item.Init_Context (Tmp.Ctx.C1, First);
+       Byte_Item.Init_Context (Tmp.Ctx.C2, First);
+       Byte_Item.Init_Context (Tmp.Ctx.C3, First);
+       Tmp.Used := [others => False];
+       Tmp.Used (Lead_Ctx) := True;
+       Tmp.Cur := Lead_Ctx;
+       C := Tmp;
     end Init_Context;
 
    function Prev_Of (C : Byte14_Context; Idx : Natural) return Byte_Buffer is
@@ -27,6 +38,9 @@ is
 
    procedure Set_Prev
      (C : in out Byte14_Context; Idx : Natural; V : Byte_Buffer)
+     with Pre => Idx <= 3
+       and then V'First = 1
+       and then V'Length = C.Count
    is
    begin
       case Idx is
@@ -62,6 +76,12 @@ is
      (C : in out Byte14_Context; Idx : Natural; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       V : out Byte_Buffer; Ok : in out Boolean)
+     with Pre => C.Count > 0
+       and then Idx <= 3
+       and then Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then V'First = 1
+       and then V'Length = C.Count
    is
    begin
       case Idx is
@@ -81,6 +101,11 @@ is
      (C : in out Byte14_Context; Idx : Natural; I : Natural;
       S : in out Stream; Buf : Byte_Buffer; Pos : in out Natural;
       V : out Unsigned_8; Ok : in out Boolean)
+     with Pre => C.Count > 0
+       and then Idx <= 3
+       and then I in 1 .. C.Count
+       and then Buf'First = 0
+       and then Buf'Last < Natural'Last
    is
    begin
       case Idx is
@@ -99,6 +124,11 @@ is
      (C : in out Byte14_Context; Idx : Natural; I : Natural;
       S : in out Stream; Buf : in out Byte_Buffer; Pos : in out Natural;
       V : Unsigned_8; Ok : in out Boolean)
+     with Pre => C.Count > 0
+       and then Idx <= 3
+       and then I in 1 .. C.Count
+       and then Buf'First = 0
+       and then Buf'Last < Natural'Last
    is
    begin
       case Idx is
@@ -113,15 +143,29 @@ is
       end case;
    end Encode_One_Byte;
 
-   function Layer_Size_At
-     (Bufs : Byte_Buffer; Offs : Offset_Vec; I : Natural) return Natural
+   function Layer_Present
+     (Bufs : Byte_Buffer; Offs : Offset_Vec; I : Natural) return Boolean
    is
-     (((if I < Offs'Last then Offs (I + 1) else Bufs'Length)) - Offs (I));
+   begin
+      if I not in Offs'Range then
+         return False;
+      end if;
+      if I < Offs'Last then
+         return Offs (I) < Offs (I + 1);
+      end if;
+      return Offs (I) <= Bufs'Last;
+   end Layer_Present;
 
    procedure Encode_One
      (C : in out Byte14_Context; Idx : Natural; S : in out Stream;
       Buf : in out Byte_Buffer; Pos : in out Natural;
       V : Byte_Buffer; Ok : in out Boolean)
+     with Pre => C.Count > 0
+       and then Idx <= 3
+       and then Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then V'First = 1
+       and then V'Length = C.Count
    is
    begin
       case Idx is
@@ -141,6 +185,7 @@ is
       Buf : Byte_Buffer; Pos : in out Natural;
       V : out Byte_Buffer; Ok : in out Boolean)
     is
+       N : constant Natural := C.Count;
     begin
        V := C.First;
        if not Ok then
@@ -148,7 +193,7 @@ is
        end if;
        if not C.Used (Pt_Ctx) then
           declare
-             Source : constant Byte_Buffer (1 .. C.Count) :=
+             Source : constant Byte_Buffer (1 .. N) :=
                (if C.Used (C.Cur) then Prev_Of (C, C.Cur)
                 else C.First);
           begin
@@ -159,7 +204,7 @@ is
            --  R1 12.2: borrow from old context, write result back
            --  to old context, new context keeps its saved item.
            declare
-              Saved_Prev : constant Byte_Buffer (1 .. C.Count) :=
+              Saved_Prev : constant Byte_Buffer (1 .. N) :=
                 Prev_Of (C, Pt_Ctx);
            begin
               Set_Prev (C, Pt_Ctx, Prev_Of (C, C.Cur));
@@ -183,13 +228,14 @@ is
       Buf : in out Byte_Buffer; Pos : in out Natural;
       V : Byte_Buffer; Ok : in out Boolean)
     is
+       N : constant Natural := C.Count;
     begin
        if not Ok then
           return;
        end if;
        if not C.Used (Pt_Ctx) then
           declare
-             Source : constant Byte_Buffer (1 .. C.Count) :=
+             Source : constant Byte_Buffer (1 .. N) :=
                (if C.Used (C.Cur) then Prev_Of (C, C.Cur)
                 else C.First);
           begin
@@ -198,7 +244,7 @@ is
           Encode_One (C, Pt_Ctx, S, Buf, Pos, V, Ok);
        elsif Pt_Ctx /= C.Cur then
            declare
-              Saved_Prev : constant Byte_Buffer (1 .. C.Count) :=
+              Saved_Prev : constant Byte_Buffer (1 .. N) :=
                 Prev_Of (C, Pt_Ctx);
            begin
               Set_Prev (C, Pt_Ctx, Prev_Of (C, C.Cur));
@@ -220,13 +266,18 @@ is
    procedure Switch_For_Codec
      (C : in out Byte14_Context; Pt_Ctx : Natural;
       Saved : out Byte_Buffer; Swapped : out Boolean)
+     with Pre => C.Count > 0
+       and then Pt_Ctx <= 3
+       and then Saved'First = 1
+       and then Saved'Length = C.Count
    is
+      N : constant Natural := C.Count;
    begin
       Swapped := False;
       Saved := C.First;
       if not C.Used (Pt_Ctx) then
          declare
-            Source : constant Byte_Buffer (1 .. C.Count) :=
+            Source : constant Byte_Buffer (1 .. N) :=
               (if C.Used (C.Cur) then Prev_Of (C, C.Cur)
                else C.First);
          begin
@@ -244,7 +295,8 @@ is
       Ss : in out Stream_Vec; Bufs : Byte_Buffer; Offs : Offset_Vec;
       Ps : in out Position_Vec; V : out Byte_Buffer; Ok : in out Boolean)
    is
-      Saved   : Byte_Buffer (1 .. C.Count) := [others => 0];
+      N       : constant Natural := C.Count;
+      Saved   : Byte_Buffer (1 .. N) := [others => 0];
       Swapped : Boolean := False;
        B       : Unsigned_8;
     begin
@@ -254,7 +306,7 @@ is
        end if;
        Switch_For_Codec (C, Pt_Ctx, Saved, Swapped);
        for I in 1 .. C.Count loop
-          if Layer_Size_At (Bufs, Offs, I) > 0 then
+          if Layer_Present (Bufs, Offs, I) then
              Decode_One_Byte
                (C, Pt_Ctx, I, Ss (I), Bufs, Ps (I), B, Ok);
              if not Ok then
@@ -280,7 +332,8 @@ is
       Offs : Offset_Vec; Ps : in out Position_Vec;
       V : Byte_Buffer; Ok : in out Boolean)
    is
-      Saved   : Byte_Buffer (1 .. C.Count) := [others => 0];
+      N       : constant Natural := C.Count;
+      Saved   : Byte_Buffer (1 .. N) := [others => 0];
       Swapped : Boolean := False;
       pragma Unreferenced (Offs);
    begin

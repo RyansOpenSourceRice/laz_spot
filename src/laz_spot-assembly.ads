@@ -70,6 +70,7 @@ is
       V_Chunk_Size : Unsigned_32; Compressor : Unsigned_16;
       Config : out Chunk_Config; Ok : in out Boolean)
      with Pre => Vlr'First = 0
+       and then Vlr'Last < Natural'Last
        and then Format <= 10
        and then Rec_Len > 0
        and then Rec_Len <= Max_Rec;
@@ -83,7 +84,9 @@ is
       Points : out Byte_Buffer; Got : out Unsigned_64;
       Ok : in out Boolean)
      with Pre => Vlr'First = 0
+       and then Vlr'Last < Natural'Last
        and then File'First = 0
+       and then File'Last < Natural'Last
        and then Points'First = 0
        and then Count > 0;
 
@@ -96,7 +99,9 @@ is
       Points : out Byte_Buffer; Got : out Unsigned_64;
       Ok : in out Boolean)
       with Pre => Vlr'First = 0
+        and then Vlr'Last < Natural'Last
         and then File'First = 0
+        and then File'Last < Natural'Last
         and then Points'First = 0
         and then Format <= 10
         and then Rec_Len > 0

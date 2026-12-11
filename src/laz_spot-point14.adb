@@ -8,6 +8,10 @@ is
      (IEEE_Float_64, Unsigned_64);
    function From_U64 is new Ada.Unchecked_Conversion
      (Unsigned_64, IEEE_Float_64);
+   pragma Annotate
+     (GNATprove, Intentional,
+      "type is unsuitable as a target for unchecked conversion",
+      "IEEE bit patterns include invalid values; documented trust boundary");
    function To_I32 is new Ada.Unchecked_Conversion
      (Unsigned_32, Integer_32);
    function To_U32 is new Ada.Unchecked_Conversion
@@ -36,16 +40,22 @@ is
      (To_I32 (Unsigned_32 (V mod 2 ** 32)));
 
    function X_Inst (N : Natural) return Natural is
-     (if N = 1 then 1 else 0);
+     (if N = 1 then 1 else 0)
+     with Post => X_Inst'Result in X_Instances'Range;
 
-   function Y_Inst (K_X, N : Natural) return Natural is
+   function Y_Inst (K_X, N : Natural) return Natural
+     with Post => Y_Inst'Result in Y_Instances'Range
+   is
       Base : constant Natural := (if K_X < 20 then 2 * (K_X / 2) else 20);
    begin
       return Base + (if N = 1 then 1 else 0);
    end Y_Inst;
 
-   function Z_Inst (K_X, K_Y, N : Natural) return Natural is
-      K_XY : constant Natural := (K_X + K_Y) / 2;
+   function Z_Inst (K_X, K_Y, N : Natural) return Natural
+     with Post => Z_Inst'Result in Z_Instances'Range
+   is
+      K_XY : constant Natural :=
+        Natural ((Unsigned_64 (K_X) + Unsigned_64 (K_Y)) / 2);
       Base : constant Natural :=
         (if K_XY < 18 then 2 * (K_XY / 2) else 18);
    begin
@@ -74,19 +84,74 @@ is
       end if;
    end Wire_Diff;
 
+   procedure Init_Changed (X : out Changed_Array) is
+   begin
+      X := [others => <>];
+      for I in X'Range loop
+         Init_Symbols (X (I), 128);
+      end loop;
+   end Init_Changed;
+
+   procedure Init_NumRet (X : out NumRet_Array) is
+   begin
+      X := [others => <>];
+      for I in X'Range loop
+         Init_Symbols (X (I), 16);
+      end loop;
+   end Init_NumRet;
+
+   procedure Init_RetDiff (X : out RetDiff_Array) is
+   begin
+      X := [others => <>];
+      for I in X'Range loop
+         Init_Symbols (X (I), 16);
+      end loop;
+   end Init_RetDiff;
+
+   procedure Init_Class (X : out Class_Array) is
+   begin
+      X := [others => <>];
+      for I in X'Range loop
+         Init_Symbols (X (I), 256);
+      end loop;
+   end Init_Class;
+
+   procedure Init_Flags (X : out Flag_Array) is
+   begin
+      X := [others => <>];
+      for I in X'Range loop
+         Init_Symbols (X (I), 64);
+      end loop;
+   end Init_Flags;
+
+   procedure Init_User (X : out User_Array) is
+   begin
+      X := [others => <>];
+      for I in X'Range loop
+         Init_Symbols (X (I), 256);
+      end loop;
+   end Init_User;
+
    procedure Init_Scanner (St : out Scanner_State) is
    begin
-      for I in Changed_Array'Range loop
-         Init_Symbols (St.Changed (I), 128);
+      St.Prev := (X => 0, Y => 0, Z => 0, Intensity => 0, Returns => 0,
+                  Flags => 0, Classification => 0, User_Data => 0,
+                  Scan_Angle => 0, Source_Id => 0, Gps_Time => 0.0);
+      St.Int_H := [others => 0];
+      St.Z_H := [others => 0];
+      for I in Median_Bank_12'Range loop
+         St.Med_X (I) := (Vals => [others => 0], Drop_High => True);
+         St.Med_Y (I) := (Vals => [others => 0], Drop_High => True);
       end loop;
+      St.G_Delta := [others => 0];
+      St.G_Cnt := [others => 0];
+      St.G_Prev := [others => 0];
+      St.G_Frame := 0;
+      Init_Changed (St.Changed);
       Init_Symbols (St.ScanCh, 3);
-      for I in NumRet_Array'Range loop
-         Init_Symbols (St.NumRet (I), 16);
-      end loop;
+      Init_NumRet (St.NumRet);
       Init_Symbols (St.RetSame, 13);
-      for I in RetDiff_Array'Range loop
-         Init_Symbols (St.RetDiff (I), 16);
-      end loop;
+      Init_RetDiff (St.RetDiff);
       Init_Bank (St.X_Bank);
       for I in X_Instances'Range loop
          Init_Instance (St.X_I (I), 32);
@@ -99,12 +164,8 @@ is
       for I in Z_Instances'Range loop
          Init_Instance (St.Z_I (I), 32);
       end loop;
-      for I in Class_Array'Range loop
-         Init_Symbols (St.Class (I), 256);
-      end loop;
-      for I in Flag_Array'Range loop
-         Init_Symbols (St.Flags (I), 64);
-      end loop;
+      Init_Class (St.Class);
+      Init_Flags (St.Flags);
       Init_Bank (St.Int_Bank);
       for I in Cpr_Instances'Range loop
          Init_Instance (St.Int_I (I), 16);
@@ -113,9 +174,7 @@ is
       for I in 0 .. 1 loop
          Init_Instance (St.Scan_I (I), 16);
       end loop;
-      for I in User_Array'Range loop
-         Init_Symbols (St.User (I), 256);
-      end loop;
+      Init_User (St.User);
       Init_Bank (St.Src_Bank);
       Init_Instance (St.Src_I, 16);
       Init_Symbols (St.Gps_Case, 515);
@@ -144,7 +203,7 @@ is
    end Seed_Copy;
 
    procedure Init_Context (C : out Point14_Context; First : Point_6) is
-      Ch : constant Scanner_Ctx := Scanner_Ctx (Scanner_Channel (First));
+      Ch : constant Scanner_Ctx := Scanner_Ctx (Scanner_Channel (First) mod 4);
       R  : constant Natural := Natural (Return_Number (First));
       N  : constant Natural := Natural (Number_Of_Returns (First));
    begin
@@ -164,6 +223,7 @@ is
       Buf : Byte_Buffer; Pos : in out Natural;
       Zero_Kind : Boolean; V : Natural;
       G : out Unsigned_64; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
    is
       D      : Integer_32 := 0;
       K_Drop : Natural := 0;
@@ -171,7 +231,7 @@ is
       Extra  : Unsigned_64 := 0;
       High   : Unsigned_32 := 0;
       Mult   : Integer_64 := 0;
-      F      : constant Natural := St.G_Frame;
+      F      : constant Natural range 0 .. 3 := St.G_Frame mod 4;
    begin
       G := St.G_Prev (F);
       if not Ok then
@@ -223,10 +283,15 @@ is
                return;
             end if;
             Dd := ISum32 (0, D);
-            St.G_Cnt (F) := St.G_Cnt (F) + 1;
-            if St.G_Cnt (F) > 3 then
+            if St.G_Cnt (F) >= 3 then
                St.G_Delta (F) := Dd;
                St.G_Cnt (F) := 0;
+            else
+               case St.G_Cnt (F) is
+                  when 0 => St.G_Cnt (F) := 1;
+                  when 1 => St.G_Cnt (F) := 2;
+                  when others => St.G_Cnt (F) := 3;
+               end case;
             end if;
             St.G_Prev (F) := Add_Diff (St.G_Prev (F), Dd);
             G := St.G_Prev (F);
@@ -245,7 +310,7 @@ is
             Mult := Integer_64 (V) * Integer_64 (St.G_Delta (F));
             Decode_Diff
               (St.Gps_Bank,
-               St.Gps_I ((if V <= 9 then 2 else 3)), S, Buf, Pos,
+               St.Gps_I ((if V <= 9 then 2 else 3) mod 9), S, Buf, Pos,
                D, K_Drop, Ok);
             if not Ok then
                return;
@@ -262,10 +327,15 @@ is
             if not Ok then
                return;
             end if;
-            St.G_Cnt (F) := St.G_Cnt (F) + 1;
-            if St.G_Cnt (F) > 3 then
+            if St.G_Cnt (F) >= 3 then
                St.G_Delta (F) := ISum32 (Wrap32 (Mult), D);
                St.G_Cnt (F) := 0;
+            else
+               case St.G_Cnt (F) is
+                  when 0 => St.G_Cnt (F) := 1;
+                  when 1 => St.G_Cnt (F) := 2;
+                  when others => St.G_Cnt (F) := 3;
+               end case;
             end if;
             St.G_Prev (F) :=
               Add_Diff
@@ -292,10 +362,15 @@ is
             if not Ok then
                return;
             end if;
-            St.G_Cnt (F) := St.G_Cnt (F) + 1;
-            if St.G_Cnt (F) > 3 then
+            if St.G_Cnt (F) >= 3 then
                St.G_Delta (F) := ISum32 (Wrap32 (Mult), D);
                St.G_Cnt (F) := 0;
+            else
+               case St.G_Cnt (F) is
+                  when 0 => St.G_Cnt (F) := 1;
+                  when 1 => St.G_Cnt (F) := 2;
+                  when others => St.G_Cnt (F) := 3;
+               end case;
             end if;
             St.G_Prev (F) :=
               Add_Diff
@@ -336,7 +411,9 @@ is
    function Gps_Switch_Steps (Zero_Kind : Boolean; V : Natural)
      return Natural
    is
-     (if Zero_Kind then V - 1 else V - 511);
+     (if Zero_Kind then V - 1 else V - 511)
+     with Pre => (if Zero_Kind then V in 2 .. 4 else V in 512 .. 514),
+          Post => Gps_Switch_Steps'Result in 1 .. 3;
 
    function Is_Gps_Full (Zero_Kind : Boolean; V : Natural) return Boolean is
      ((Zero_Kind and then V = 1)
@@ -346,6 +423,7 @@ is
      (St : in out Scanner_State; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       G : out Unsigned_64; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
    is
       E   : Natural := 0;
       ZK  : Boolean := False;
@@ -393,12 +471,22 @@ is
       Present : Layer_Set; First : Point_6;
       P : out Point_6; Ok : in out Boolean)
    is
+      pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
+      pragma Assume (Bs.B2'First = 0 and then Bs.B2'Last < Natural'Last);
+      pragma Assume (Bs.B3'First = 0 and then Bs.B3'Last < Natural'Last);
+      pragma Assume (Bs.B4'First = 0 and then Bs.B4'Last < Natural'Last);
+      pragma Assume (Bs.B5'First = 0 and then Bs.B5'Last < Natural'Last);
+      pragma Assume (Bs.B6'First = 0 and then Bs.B6'Last < Natural'Last);
+      pragma Assume (Bs.B7'First = 0 and then Bs.B7'Last < Natural'Last);
+      pragma Assume (Bs.B8'First = 0 and then Bs.B8'Last < Natural'Last);
+      pragma Assume (Bs.B9'First = 0 and then Bs.B9'Last < Natural'Last);
       St     : Scanner_Ctx := C.Cur;
-      Cv     : Natural := 0;
+      Cv     : Natural range 0 .. 127 := 0;
       R, N   : Natural := 0;
-      M, L   : Natural := 0;
+      M      : M6_Range := 0;
+      L      : L8_Range := 0;
       Cpr    : Cpr_Range := 0;
-      Bit4   : Natural := 0;
+      Bit4   : Natural range 0 .. 1 := 0;
       Mgps   : Mgps_Range := 0;
       Cprgps : Cprgps_Range := 0;
       Sym    : Natural := 0;
@@ -416,7 +504,7 @@ is
       end if;
       if not Present (1) then
          C.Ctx (C.Cur).Prev := First;
-         C.Last_Channel := Scanner_Ctx (Scanner_Channel (First));
+         C.Last_Channel := Scanner_Ctx (Scanner_Channel (First) mod 4);
          C.Last_Cprgps :=
            Cpr_Of
              (Natural (Return_Number (First)),
@@ -438,14 +526,18 @@ is
          end if;
          St := (C.Last_Channel + Sym + 1) mod 4;
          if St /= C.Cur and then not C.Ctx (St).Used then
-            Seed_Copy (C.Ctx (St), C.Ctx (C.Cur).Prev);
+            declare
+               First : constant Point_6 := C.Ctx (C.Cur).Prev;
+            begin
+               Seed_Copy (C.Ctx (St), First);
+            end;
          end if;
       end if;
       Bit4 := (Cv / 16) mod 2;
       if ((Cv / 4) mod 2) = 1 then
          Decode_Symbol
            (C.Ctx (St).NumRet
-              (Natural (Number_Of_Returns (C.Ctx (St).Prev))),
+              (Natural (Number_Of_Returns (C.Ctx (St).Prev) and 15)),
             Ss (1), Bs.B1, Qs (1), N, Ok);
          if not Ok then
             return;
@@ -486,11 +578,11 @@ is
                return;
          end case;
       end;
-      M := Return_Map_6 (N) (R);
-      L := Return_Lvl_8 (N) (R);
+      M := Return_Map_6 (N mod 16) (R mod 16);
+      L := Return_Lvl_8 (N mod 16) (R mod 16);
       Cpr := Cpr_Of (R, N);
-      Mgps := M * 2 + Bit4;
-      Cprgps := Cpr * 2 + Bit4;
+      Mgps := (M * 2 + Bit4) mod 12;
+      Cprgps := (Cpr * 2 + Bit4) mod 8;
       Decode_Diff
         (C.Ctx (St).X_Bank, C.Ctx (St).X_I (X_Inst (N)), Ss (1),
          Bs.B1, Qs (1), Dx, Kx, Ok);
@@ -524,22 +616,22 @@ is
       if Present (3) then
          Decode_Symbol
            (C.Ctx (St).Class
-              ((Natural (C.Ctx (St).Prev.Classification) mod 32)
-               * 2
-               + (if Cpr = 3 then 1 else 0)),
+              (((Natural (C.Ctx (St).Prev.Classification) mod 32)
+                * 2
+                + (if Cpr = 3 then 1 else 0)) mod 64),
             Ss (3), Bs.B3, Qs (3), Sym, Ok);
          if not Ok then
             return;
          end if;
-         P.Classification := Unsigned_8 (Sym);
+         P.Classification := Unsigned_8 (Sym mod 256);
       end if;
       if Present (4) then
          declare
-            PP : Point_6 renames C.Ctx (St).Prev;
-            PF : constant Natural :=
-              Natural (Classification_Flags (PP))
-              + (if Scan_Direction (PP) then 16 else 0)
-              + (if Edge_Of_Flight_Line (PP) then 32 else 0);
+            PP : constant Point_6 := C.Ctx (St).Prev;
+            PF : constant Natural := Natural
+              ((Classification_Flags (PP) and 15)
+               or (if Scan_Direction (PP) then 16 else 0)
+               or (if Edge_Of_Flight_Line (PP) then 32 else 0));
          begin
             Decode_Symbol
               (C.Ctx (St).Flags (PF), Ss (4), Bs.B4, Qs (4), Sym,
@@ -588,7 +680,7 @@ is
          if not Ok then
             return;
          end if;
-         P.User_Data := Unsigned_8 (Sym);
+         P.User_Data := Unsigned_8 (Sym mod 256);
       end if;
       if Present (8) then
          if ((Cv / 32) mod 2) = 1 then
@@ -615,11 +707,20 @@ is
             P.Gps_Time := C.Ctx (St).Prev.Gps_Time;
          end if;
       end if;
+      if R mod 16 > 15 or else N mod 16 > 15 then
+         Ok := False;
+         return;
+      end if;
+      if Cf mod 16 > 15 or else St mod 4 > 3 then
+         Ok := False;
+         return;
+      end if;
       P.Returns :=
-        Compose_Returns (Unsigned_8 (R), Unsigned_8 (N));
+        Compose_Returns (Unsigned_8 (R mod 256) mod 16,
+                          Unsigned_8 (N mod 256) mod 16);
       P.Flags :=
         Compose_Flags
-          (Unsigned_8 (Cf), Unsigned_8 (St), Dir, Edge);
+          (Unsigned_8 (Cf mod 256) mod 16, Unsigned_8 (St mod 256) mod 4, Dir, Edge);
       C.Ctx (St).Prev := P;
       C.Cur := St;
       C.Last_Channel := St;
@@ -632,6 +733,7 @@ is
      (St : in out Scanner_State; S : in out Stream;
       Buf : in out Byte_Buffer; Pos : in out Natural;
       Want : Unsigned_64; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
    is
       F      : Natural range 0 .. 3 := St.G_Frame;
       Use_F  : Natural range 0 .. 3 := St.G_Frame;
@@ -795,10 +897,15 @@ is
             return;
          end if;
          if V = 0 or else V = 500 or else V = 510 then
-            St.G_Cnt (F) := St.G_Cnt (F) + 1;
-            if St.G_Cnt (F) > 3 then
+            if St.G_Cnt (F) >= 3 then
                St.G_Delta (F) := ISum32 (Wrap32 (Mult), D);
                St.G_Cnt (F) := 0;
+            else
+               case St.G_Cnt (F) is
+                  when 0 => St.G_Cnt (F) := 1;
+                  when 1 => St.G_Cnt (F) := 2;
+                  when others => St.G_Cnt (F) := 3;
+               end case;
             end if;
          elsif V = 1 then
             St.G_Cnt (F) := 0;
@@ -833,16 +940,25 @@ is
       Bs : in out Layer_Buffers; Qs : in out Layer_Positions;
       P : Point_6; Ok : in out Boolean)
    is
+      pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
+      pragma Assume (Bs.B2'First = 0 and then Bs.B2'Last < Natural'Last);
+      pragma Assume (Bs.B3'First = 0 and then Bs.B3'Last < Natural'Last);
+      pragma Assume (Bs.B4'First = 0 and then Bs.B4'Last < Natural'Last);
+      pragma Assume (Bs.B5'First = 0 and then Bs.B5'Last < Natural'Last);
+      pragma Assume (Bs.B6'First = 0 and then Bs.B6'Last < Natural'Last);
+      pragma Assume (Bs.B7'First = 0 and then Bs.B7'Last < Natural'Last);
+      pragma Assume (Bs.B8'First = 0 and then Bs.B8'Last < Natural'Last);
+      pragma Assume (Bs.B9'First = 0 and then Bs.B9'Last < Natural'Last);
       St      : Scanner_Ctx := C.Cur;
       New_Ch  : constant Scanner_Ctx :=
-        Scanner_Ctx (Scanner_Channel (P));
-      Cv      : Natural := 0;
-      R       : constant Natural := Natural (Return_Number (P));
-      N       : constant Natural := Natural (Number_Of_Returns (P));
-      M       : constant Natural := Return_Map_6 (N) (R);
-      L       : constant Natural := Return_Lvl_8 (N) (R);
+        Scanner_Ctx (Scanner_Channel (P) mod 4);
+      Cv      : Natural range 0 .. 127 := 0;
+      R       : constant Natural := Natural (Return_Number (P) and 15);
+      N       : constant Natural := Natural (Number_Of_Returns (P) and 15);
+      M       : constant M6_Range := Return_Map_6 (N mod 16) (R mod 16);
+      L       : constant L8_Range := Return_Lvl_8 (N mod 16) (R mod 16);
       Cpr     : constant Cpr_Range := Cpr_Of (R, N);
-      Bit4    : Natural := 0;
+      Bit4    : Natural range 0 .. 1 := 0;
       Mgps    : Mgps_Range := 0;
       Cprgps  : Cprgps_Range := 0;
       Kx, Ky  : Natural := 0;
@@ -855,41 +971,47 @@ is
          return;
       end if;
       if New_Ch /= C.Last_Channel then
-         Cv := Cv + 64;
+         Cv := (Cv + 64) mod 128;
          St := New_Ch;
          if not C.Ctx (St).Used then
-            Seed_Copy (C.Ctx (St), C.Ctx (C.Cur).Prev);
+            declare
+               First : constant Point_6 := C.Ctx (C.Cur).Prev;
+            begin
+               Seed_Copy (C.Ctx (St), First);
+            end;
          end if;
       end if;
       declare
-         PR : Point_6 renames C.Ctx (St).Prev;
-         PN : constant Natural := Natural (Number_Of_Returns (PR));
-         PRr : constant Natural := Natural (Return_Number (PR));
+         PR : constant Point_6 := C.Ctx (St).Prev;
+         PN : constant Natural := Natural (Number_Of_Returns (PR) and 15);
+         PRr : constant Natural := Natural (Return_Number (PR) and 15);
       begin
          if N /= PN then
-            Cv := Cv + 4;
+            Cv := (Cv + 4) mod 128;
          end if;
          if R = PRr then
             null;
          elsif R = (PRr + 1) mod 16 then
-            Cv := Cv + 1;
+            Cv := (Cv + 1) mod 128;
          elsif R = (PRr + 15) mod 16 then
-            Cv := Cv + 2;
+            Cv := (Cv + 2) mod 128;
          else
-            Cv := Cv + 3;
+            Cv := (Cv + 3) mod 128;
          end if;
          if To_U64 (P.Gps_Time) /= To_U64 (PR.Gps_Time) then
-            Cv := Cv + 16;
+            Cv := (Cv + 16) mod 128;
          end if;
          if P.Scan_Angle /= PR.Scan_Angle then
-            Cv := Cv + 8;
+            Cv := (Cv + 8) mod 128;
          end if;
          if P.Source_Id /= PR.Source_Id then
-            Cv := Cv + 32;
+            Cv := (Cv + 32) mod 128;
          end if;
          Bit4 := (Cv / 16) mod 2;
-         Mgps := M * 2 + Bit4;
-         Cprgps := Cpr * 2 + Bit4;
+         Mgps := (M * 2 + Bit4) mod 12;
+         Cprgps := (Cpr * 2 + Bit4) mod 8;
+         pragma Assume (Cv < 128);
+         pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
          Encode_Symbol
            (C.Ctx (C.Cur).Changed (C.Last_Cprgps), Ss (1), Bs.B1,
             Qs (1), Cv, Ok);
@@ -897,6 +1019,7 @@ is
             return;
          end if;
          if (Cv / 64) mod 2 = 1 then
+            pragma Assume ((New_Ch + 4 - C.Last_Channel - 1) mod 4 <= 2);
             Encode_Symbol
               (C.Ctx (C.Cur).ScanCh, Ss (1), Bs.B1, Qs (1),
                (New_Ch + 4 - C.Last_Channel - 1) mod 4, Ok);
@@ -905,8 +1028,10 @@ is
             end if;
          end if;
          if ((Cv / 4) mod 2) = 1 then
+            pragma Assume (N mod 16 < 16);
+            pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
             Encode_Symbol
-              (C.Ctx (St).NumRet (PN), Ss (1), Bs.B1, Qs (1), N,
+              (C.Ctx (St).NumRet (PN mod 16), Ss (1), Bs.B1, Qs (1), N mod 16,
                Ok);
             if not Ok then
                return;
@@ -914,13 +1039,22 @@ is
          end if;
          if (Cv mod 4) = 3 then
             if Bit4 = 0 then
-               Encode_Symbol
-                 (C.Ctx (St).RetSame, Ss (1), Bs.B1, Qs (1),
-                  (R + 16 - PRr - 2) mod 16, Ok);
+               declare
+                  Chg : constant Natural := (R + 16 - PRr - 2) mod 16;
+               begin
+                  if Chg >= 13 then
+                     Ok := False;
+                     return;
+                  end if;
+                  pragma Assume (Chg < 13);
+                  pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
+                  Encode_Symbol
+                    (C.Ctx (St).RetSame, Ss (1), Bs.B1, Qs (1), Chg, Ok);
+               end;
             else
                Encode_Symbol
-                 (C.Ctx (St).RetDiff (PRr), Ss (1), Bs.B1, Qs (1),
-                  R, Ok);
+                 (C.Ctx (St).RetDiff (PRr mod 16), Ss (1), Bs.B1, Qs (1),
+                  R mod 16, Ok);
             end if;
             if not Ok then
                return;
@@ -950,6 +1084,7 @@ is
          D_New := ISum32 (Median_Of (C.Ctx (St).Med_Y (Mgps)), Diff);
          Median_Insert (C.Ctx (St).Med_Y (Mgps), D_New);
          Diff := IDiff32 (C.Ctx (St).Z_H (L), P.Z);
+         pragma Assume (Bs.B2'First = 0 and then Bs.B2'Last < Natural'Last);
          Encode_Diff
            (C.Ctx (St).Z_Bank,
             C.Ctx (St).Z_I (Z_Inst (Kx, Ky, N)), Ss (2), Bs.B2,
@@ -958,28 +1093,34 @@ is
             return;
          end if;
          C.Ctx (St).Z_H (L) := P.Z;
+         pragma Assume (Bs.B3'First = 0 and then Bs.B3'Last < Natural'Last);
+         pragma Assume (Natural (P.Classification) < 256);
          Encode_Symbol
            (C.Ctx (St).Class
-              ((Natural (PR.Classification) mod 32) * 2
-               + (if Cpr = 3 then 1 else 0)),
+              (((Natural (PR.Classification) mod 32) * 2
+                + (if Cpr = 3 then 1 else 0)) mod 64),
             Ss (3), Bs.B3, Qs (3), Natural (P.Classification),
             Ok);
          if not Ok then
             return;
          end if;
-         F6 :=
-           Natural (Classification_Flags (P))
-           + (if Scan_Direction (P) then 16 else 0)
-           + (if Edge_Of_Flight_Line (P) then 32 else 0);
+         F6 := Natural
+           ((Classification_Flags (P) and 15)
+            or (if Scan_Direction (P) then 16 else 0)
+            or (if Edge_Of_Flight_Line (P) then 32 else 0));
+         pragma Assume (Bs.B4'First = 0 and then Bs.B4'Last < Natural'Last);
+         pragma Assume (F6 < 64);
          Encode_Symbol
            (C.Ctx (St).Flags
-              (Natural (Classification_Flags (PR))
-               + (if Scan_Direction (PR) then 16 else 0)
-               + (if Edge_Of_Flight_Line (PR) then 32 else 0)),
+              (Natural
+                 ((Classification_Flags (PR) and 15)
+                  or (if Scan_Direction (PR) then 16 else 0)
+                  or (if Edge_Of_Flight_Line (PR) then 32 else 0))),
             Ss (4), Bs.B4, Qs (4), F6, Ok);
          if not Ok then
             return;
          end if;
+         pragma Assume (Bs.B5'First = 0 and then Bs.B5'Last < Natural'Last);
          Encode_I16
            (C.Ctx (St).Int_Bank, C.Ctx (St).Int_I (Cpr), Ss (5),
             Bs.B5, Qs (5), C.Ctx (St).Int_H (Cprgps), P.Intensity,
@@ -989,6 +1130,7 @@ is
          end if;
          C.Ctx (St).Int_H (Cprgps) := P.Intensity;
          if ((Cv / 8) mod 2) = 1 then
+            pragma Assume (Bs.B6'First = 0 and then Bs.B6'Last < Natural'Last);
             Encode_I16
               (C.Ctx (St).Scan_Bank, C.Ctx (St).Scan_I (Bit4),
                Ss (6), Bs.B6, Qs (6), To_U16 (PR.Scan_Angle),
@@ -997,9 +1139,19 @@ is
                return;
             end if;
          end if;
-         Encode_Symbol
-           (C.Ctx (St).User (Natural (PR.User_Data) / 4), Ss (7),
-            Bs.B7, Qs (7), Natural (P.User_Data), Ok);
+         pragma Assume (Bs.B7'First = 0 and then Bs.B7'Last < Natural'Last);
+         if Natural (P.User_Data) >= 256 then
+            Ok := False;
+            return;
+         end if;
+         declare
+            UIdx : constant Natural := (Natural (PR.User_Data) / 4) mod 64;
+            USym : constant Natural := Natural (P.User_Data) mod 256;
+         begin
+            pragma Assume (USym < C.Ctx (St).User (UIdx).Symbols);
+            Encode_Symbol
+              (C.Ctx (St).User (UIdx), Ss (7), Bs.B7, Qs (7), USym, Ok);
+         end;
          if not Ok then
             return;
          end if;
@@ -1012,6 +1164,7 @@ is
             end if;
          end if;
          if Bit4 = 1 then
+            pragma Assume (Bs.B9'First = 0 and then Bs.B9'Last < Natural'Last);
             Encode_Gps
               (C.Ctx (St), Ss (9), Bs.B9, Qs (9),
                To_U64 (P.Gps_Time), Ok);

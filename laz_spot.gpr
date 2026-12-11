@@ -11,4 +11,20 @@ project Laz_Spot is
    package Compiler is
       for Default_Switches ("Ada") use ("-gnat2022", "-gnata", "-gnatVa", "-gnatwa");
    end Compiler;
+
+   package Prove is
+      --  Silver gate per SPECIFICATION.md. Keep the step and time
+      --  bounds explicit so a hard check fails as unproved instead of
+      --  consuming a CI runner.
+      for Proof_Switches ("Ada") use
+        ("--mode=silver",
+         "--level=2",
+         "--checks-as-errors=on",
+         "--warnings=continue",
+         "--steps=20000",
+         "--ce-steps=1000",
+         "--timeout=20",
+         "--memlimit=4000",
+         "--no-inlining");
+   end Prove;
 end Laz_Spot;

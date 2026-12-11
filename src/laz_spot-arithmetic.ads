@@ -56,7 +56,7 @@ is
    procedure Decode_Init
      (S : out Stream; Buf : Byte_Buffer; Pos : in out Natural;
       Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
 
    --  Prime an encoder (empty base, full length).
    procedure Encode_Init (S : out Stream);
@@ -72,44 +72,55 @@ is
    procedure Decode_Symbol
      (E : in out Symbol_Codec; S : in out Stream; Buf : Byte_Buffer;
       Pos : in out Natural; Symbol : out Natural; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last,
+       Post => Symbol < E.Symbols and then (if Ok then S.Length > 0);
 
    --  Store a symbol (Figure 9). Caller contract: a valid outcome.
    procedure Encode_Symbol
      (E : in out Symbol_Codec; S : in out Stream; Buf : in out Byte_Buffer;
       Pos : in out Natural; Symbol : Natural; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Symbol < E.Symbols;
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last,
+          Post => (if Ok then S.Length > 0 and then Pos <= Buf'Length);
 
    --  Next adaptive bit (Figure 12).
    procedure Decode_Bit
      (B : in out Bit_Codec; S : in out Stream; Buf : Byte_Buffer;
       Pos : in out Natural; Bit : out Boolean; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last;
 
    --  Store a bit (Figure 13).
    procedure Encode_Bit
      (B : in out Bit_Codec; S : in out Stream; Buf : in out Byte_Buffer;
       Pos : in out Natural; Bit : Boolean; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last;
 
    --  Raw bits, lowest chunk first past 19 bits (Figure 14).
    procedure Read_Bits
      (S : in out Stream; Buf : Byte_Buffer; Pos : in out Natural;
       Count : Natural; Value : out Unsigned_64; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Count in 1 .. 64;
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then Count in 1 .. 64,
+          Post => (if Ok then S.Length > 0);
 
    --  Raw bits, lowest chunk first past 19 bits (Figure 15).
    procedure Write_Bits
      (S : in out Stream; Buf : in out Byte_Buffer; Pos : in out Natural;
       Count : Natural; Value : Unsigned_64; Ok : in out Boolean)
      with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
        and then Count in 1 .. 64
-       and then (Count = 64 or else Value < 2 ** Count);
+       and then (Count = 64 or else Value < 2 ** Count),
+          Post => (if Ok then S.Length > 0 and then Pos <= Buf'Length);
 
    --  Flush the encoder tail (Figure 5).
    procedure Finalize_Encode
      (S : in out Stream; Buf : in out Byte_Buffer; Pos : in out Natural;
       Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
 
 end Laz_Spot.Arithmetic;

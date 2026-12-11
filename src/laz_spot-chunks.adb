@@ -9,7 +9,10 @@ is
      (Unsigned_32 (Buf (At_Pos))
       or Shift_Left (Unsigned_32 (Buf (At_Pos + 1)), 8)
       or Shift_Left (Unsigned_32 (Buf (At_Pos + 2)), 16)
-      or Shift_Left (Unsigned_32 (Buf (At_Pos + 3)), 24));
+      or Shift_Left (Unsigned_32 (Buf (At_Pos + 3)), 24))
+     with Pre => At_Pos >= Buf'First
+       and then At_Pos <= Natural'Last - 3
+       and then At_Pos + 3 <= Buf'Last;
 
    procedure Decode_Chunk_Table
      (Buf : Byte_Buffer; Table_Pos : Natural;
@@ -35,7 +38,11 @@ is
       if not Ok then
          return;
       end if;
-      if Buf'Length < 8 or else Table_Pos > Buf'Length - 8 then
+      if Buf'Last < Buf'First
+        or else Buf'Last - Buf'First < 7
+        or else Table_Pos < Buf'First
+        or else Table_Pos > Buf'Last - 7
+      then
          Ok := False;
          return;
       end if;
@@ -49,12 +56,16 @@ is
          return;
       end if;
       N := Natural (Raw_Count);
-      if N > Chunks'Length then
+      if N > Chunks'Last then
          Ok := False;
          return;
       end if;
       Num := N;
       if N = 0 then
+         return;
+      end if;
+      if Table_Pos > Natural'Last - 8 then
+         Ok := False;
          return;
       end if;
       Pos := Table_Pos + 8;
@@ -66,6 +77,9 @@ is
       Init_Instance (By_Count, 32);
       Init_Instance (By_Bytes, 32);
       for I in 0 .. N - 1 loop
+         pragma Loop_Invariant (I <= N);
+         pragma Loop_Invariant (By_Count.Bits = 32);
+         pragma Loop_Invariant (By_Bytes.Bits = 32);
          if Adaptive then
             Decode_I32 (Bank, By_Count, S, Buf, Pos, Prev_C, Got_C, Ok);
             if not Ok then
@@ -75,8 +89,9 @@ is
                Ok := False;
                return;
             end if;
+            pragma Assert (Got_C > 0);
             Prev_C := Got_C;
-            Chunks (Chunks'First + I).Count := Unsigned_32 (Got_C);
+            Chunks (I).Count := Unsigned_32 (Got_C);
          end if;
          Decode_I32 (Bank, By_Bytes, S, Buf, Pos, Prev_B, Got_B, Ok);
          if not Ok then
@@ -86,8 +101,9 @@ is
             Ok := False;
             return;
          end if;
+         pragma Assert (Got_B >= 0);
          Prev_B := Got_B;
-         Chunks (Chunks'First + I).Bytes := Unsigned_32 (Got_B);
+         Chunks (I).Bytes := Unsigned_32 (Got_B);
       end loop;
    end Decode_Chunk_Table;
 
@@ -111,7 +127,7 @@ is
       if Index > 0 then
          for I in 0 .. Index - 1 loop
             Off := Off
-              + Unsigned_64 (Chunks (Chunks'First + I).Bytes);
+              + Unsigned_64 (Chunks (I).Bytes);
          end loop;
       end if;
       return Off;

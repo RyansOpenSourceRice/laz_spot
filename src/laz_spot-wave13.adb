@@ -10,6 +10,10 @@ is
      (IEEE_Float_32, Unsigned_32);
    function From_Bits_32 is new Ada.Unchecked_Conversion
      (Unsigned_32, IEEE_Float_32);
+   pragma Annotate
+     (GNATprove, Intentional,
+      "type is unsuitable as a target for unchecked conversion",
+      "IEEE bit patterns include invalid values; documented trust boundary");
    function To_U64_From_I64 is new Ada.Unchecked_Conversion
      (Integer_64, Unsigned_64);
 
@@ -19,12 +23,18 @@ is
    function Pat_Of (V : Integer_32) return Unsigned_32 is
      (To_U32 (V));
 
+   procedure Init_Odt (X : out Odt_Codecs) is
+   begin
+      X := [others => <>];
+      for I in X'Range loop
+         Init_Symbols (X (I), 4);
+      end loop;
+   end Init_Odt;
+
    procedure Init_Context (C : out Wave13_Context; First : Packet) is
    begin
       Init_Symbols (C.Desc, 256);
-      for I in Odt_Range loop
-         Init_Symbols (C.Odt (I), 4);
-      end loop;
+      Init_Odt (C.Odt);
       Init_Bank (C.Off_Bank);
       Init_Instance (C.Off_I, 32);
       Init_Bank (C.Size_Bank);
@@ -82,7 +92,7 @@ is
       if not Ok then
          return;
       end if;
-      P.Descriptor := Unsigned_8 (Sym);
+      P.Descriptor := Unsigned_8 (Sym mod 256);
       Decode_Symbol (C.Odt (C.Prev_Odt), S, Buf, Pos, T, Ok);
       if not Ok then
          return;
@@ -115,7 +125,7 @@ is
             Ok := False;
             return;
       end case;
-      C.Prev_Odt := T;
+      C.Prev_Odt := T mod 4;
       Decode_Diff
         (C.Size_Bank, C.Size_I, S, Buf, Pos, D, K_Drop, Ok);
       if not Ok then
@@ -193,7 +203,7 @@ is
       if not Ok then
          return;
       end if;
-      C.Prev_Odt := T;
+      C.Prev_Odt := T mod 4;
       if T = 2 then
          Encode_Diff (C.Off_Bank, C.Off_I, S, Buf, Pos, D, K_Drop,
            Ok);

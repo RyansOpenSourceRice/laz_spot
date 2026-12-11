@@ -46,13 +46,13 @@ is
      (C : in out Wave13_Context; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       P : out Packet; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
 
    --  Store one wave packet (Table 47 order), advancing the state.
    procedure Encode_Next
      (C : in out Wave13_Context; S : in out Stream;
       Buf : in out Byte_Buffer; Pos : in out Natural;
       P : Packet; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
 
 end Laz_Spot.Wave13;

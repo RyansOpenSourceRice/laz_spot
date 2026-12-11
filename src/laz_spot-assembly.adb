@@ -27,25 +27,48 @@ is
 
    --  Bounds-guard for a Need-byte read at Pos.
    procedure Have
-     (File : Byte_Buffer; Pos, Need : Natural; Ok : in out Boolean) is
+     (File : Byte_Buffer; Pos, Need : Natural; Ok : in out Boolean)
+     with Post =>
+       (if Ok and then Need > 0
+        then Pos <= File'Last - (Need - 1))
+   is
    begin
       if not Ok then
          return;
       end if;
-      if Need > File'Length or else Pos > File'Length - Need then
-         Ok := False;
+      --  Compare against File'Last rather than File'Length: a
+      --  Natural'Last-sized image has a length of Natural'Last + 1,
+      --  which does not fit in Natural.
+      if Need = 0 then
+         if Pos > 0 and then Pos - 1 > File'Last then
+            Ok := False;
+         end if;
+      else
+         if Pos > File'Last or else Need - 1 > File'Last - Pos then
+            Ok := False;
+         end if;
       end if;
    end Have;
 
-   --  Append one flat record to the output image.
+   --  Append one flat record to the output image. Last-based bounds
+   --  keep Natural'Last-sized images inside Natural.
    procedure Emit
      (Points : in out Byte_Buffer; Cursor : in out Natural;
-      Rec : Byte_Buffer; Ok : in out Boolean) is
+      Rec : Byte_Buffer; Ok : in out Boolean)
+     with Pre => Points'First = 0
+       and then Rec'First = 0
+       and then Rec'Last < Natural'Last
+   is
    begin
       if not Ok then
          return;
       end if;
-      if Rec'Length > Points'Length or else Cursor > Points'Length - Rec'Length
+      if Rec'Last < Rec'First then
+         return;
+      end if;
+      if Cursor > Points'Last
+        or else Rec'Last > Points'Last - Cursor
+        or else Cursor > Natural'Last - Rec'Length
       then
          Ok := False;
          return;
@@ -59,6 +82,25 @@ is
    function U64 (N : Unsigned_32) return Unsigned_64 is
      (Unsigned_64 (N));
 
+   --  Accumulate one record-field size. A record never exceeds
+   --  Max_Rec bytes, so a sum past that point means a corrupt item
+   --  list: report Ok = False instead of letting the addition wrap.
+   procedure Add_Field
+     (Sum : in out Natural; N : Natural; Ok : in out Boolean)
+     with Pre  => Sum <= Max_Rec,
+          Post => Sum <= Max_Rec
+   is
+   begin
+      if not Ok then
+         return;
+      end if;
+      if N > Max_Rec - Sum then
+         Ok := False;
+         return;
+      end if;
+      Sum := Sum + N;
+   end Add_Field;
+
    --  Shared-stream chunk for formats 0-5. FPos is the first
    --  record; Count includes it.
    procedure Decode_Chunk_05
@@ -68,19 +110,27 @@ is
       Byte_N : Natural; Byte_Off : Natural;
       Points : in out Byte_Buffer; Cursor : in out Natural;
       Ok : in out Boolean)
+     with Pre => Vlr'First = 0
+       and then Vlr'Last < Natural'Last
+       and then File'First = 0
+       and then File'Last < Natural'Last
    is
       S    : Stream;
       PPos : Natural := FPos + Rec_Len;
       P0   : Las_Spot.Point_Format_0.Point_0;
       G0   : IEEE_Float_64 := 0.0;
       T0   : Rgb_Triple := (others => 0);
-      W0   : Las_Spot.Wave_Packet.Packet;
-      B0   : Byte_Buffer (1 .. Natural'Max (Byte_N, 1));
+      W0   : Las_Spot.Wave_Packet.Packet :=
+        (Descriptor => 0, Data_Offset => 0, Data_Size => 0,
+         Location => 0.0, Dx => 0.0, Dy => 0.0, Dz => 0.0);
+      B0   : Byte_Buffer (1 .. Natural'Max (Byte_N, 1)) :=
+        [others => 0];
       C10  : Point10.Point10_Context;
       CG   : Gpstime.Gpstime_Context;
       CR   : Rgb.Rgb_Context;
       CW   : Wave13.Wave13_Context;
-      CB   : Byte_Item.Byte_Context (Count => Byte_N);
+      CB   : Byte_Item.Byte_Context
+        (Count => Natural'Max (Byte_N, 1));
       T20  : Byte_Buffer (0 .. 19) := [others => 0];
       T8   : Byte_Buffer (0 .. 7) := [others => 0];
       T6   : Byte_Buffer (0 .. 5) := [others => 0];
@@ -89,8 +139,11 @@ is
       P    : Las_Spot.Point_Format_0.Point_0;
       G    : IEEE_Float_64 := 0.0;
       T    : Rgb_Triple := (others => 0);
-      W    : Las_Spot.Wave_Packet.Packet;
-      V    : Byte_Buffer (1 .. Natural'Max (Byte_N, 1));
+      W    : Las_Spot.Wave_Packet.Packet :=
+        (Descriptor => 0, Data_Offset => 0, Data_Size => 0,
+         Location => 0.0, Dx => 0.0, Dy => 0.0, Dz => 0.0);
+      V    : Byte_Buffer (1 .. Natural'Max (Byte_N, 1)) :=
+        [others => 0];
       Item : Special_Vlr.Item;
       Off  : Natural;
       K    : Unsigned_64 := 1;
@@ -107,6 +160,10 @@ is
       T20 := File (FPos + Off .. FPos + Off + 19);
       P0 := Las_Spot.Point_Format_0.Parse (T20);
       Point10.Init_Context (C10, P0);
+      Gpstime.Init_Context (CG, G0);
+      Rgb.Init_Context (CR, T0);
+      Wave13.Init_Context (CW, W0);
+      Byte_Item.Init_Context (CB, B0 (1 .. Natural'Max (Byte_N, 1)));
       if Has_Gps then
          Off := Framing.Item_Offset (Vlr, 1);
          Have (File, FPos + Off, 8, Ok);
@@ -242,6 +299,10 @@ is
       Byte_N : Natural;
       Points : in out Byte_Buffer; Cursor : in out Natural;
       Ok : in out Boolean)
+     with Pre => Vlr'First = 0
+       and then Vlr'Last < Natural'Last
+       and then File'First = 0
+       and then File'Last < Natural'Last
    is
       Sizes     : Framing.Layer_Array (0 .. Max_Layers - 1) := [others => 0];
       Num       : Natural := 0;
@@ -274,10 +335,14 @@ is
       CB14      : Byte14.Byte14_Context (Count => Natural'Max (Byte_N, 1));
       F_Rgb     : Rgb_Triple := (others => 0);
       F_Nir     : Unsigned_16 := 0;
-      F_Wave    : Las_Spot.Wave_Packet.Packet;
+      F_Wave    : Las_Spot.Wave_Packet.Packet :=
+        (Descriptor => 0, Data_Offset => 0, Data_Size => 0,
+         Location => 0.0, Dx => 0.0, Dy => 0.0, Dz => 0.0);
       V_Rgb     : Rgb_Triple := (others => 0);
       V_Nir     : Unsigned_16 := 0;
-      V_Wave    : Las_Spot.Wave_Packet.Packet;
+      V_Wave    : Las_Spot.Wave_Packet.Packet :=
+        (Descriptor => 0, Data_Offset => 0, Data_Size => 0,
+         Location => 0.0, Dx => 0.0, Dy => 0.0, Dz => 0.0);
       V_Bytes   : Byte_Buffer (1 .. Natural'Max (Byte_N, 1)) := [others => 0];
       S_Rgb     : Stream;
       S_Nir     : Stream;
@@ -309,6 +374,14 @@ is
       Lead_Ctx :=
         Natural
           (Las_Spot.Point_Format_6.Scanner_Channel (P6_First));
+      --  Prime every extra context once.  Present extras re-prime
+      --  below with their lead values; absent items never reach the
+      --  decode path, but this keeps initialization flow total.
+      Rgb14.Init_Context (CRgb, F_Rgb, Lead_Ctx);
+      RgbNir14.Init_Context (CRgbNir, F_Rgb, F_Nir, Lead_Ctx);
+      Wave14.Init_Context (CW14, F_Wave, Lead_Ctx);
+      Byte14.Init_Context
+        (CB14, TB (1 .. Natural'Max (Byte_N, 1)), Lead_Ctx);
       --  Lead extras from their VLR-order offsets.
       Off := 30;
       for I in 1 .. N_Items - 1 loop
@@ -420,8 +493,26 @@ is
       --  bounds are discriminants, so the buffer object is
       --  created here with its final sizes.
       declare
-         Lb : Layer_Buffers (N1, N2, N3, N4, N5, N6, N7, N8, N9);
+         C1 : constant Natural := N1;
+         C2 : constant Natural := N2;
+         C3 : constant Natural := N3;
+         C4 : constant Natural := N4;
+         C5 : constant Natural := N5;
+         C6 : constant Natural := N6;
+         C7 : constant Natural := N7;
+         C8 : constant Natural := N8;
+         C9 : constant Natural := N9;
+         Lb : Layer_Buffers (C1, C2, C3, C4, C5, C6, C7, C8, C9);
       begin
+         Lb.B1 := [others => 0];
+         Lb.B2 := [others => 0];
+         Lb.B3 := [others => 0];
+         Lb.B4 := [others => 0];
+         Lb.B5 := [others => 0];
+         Lb.B6 := [others => 0];
+         Lb.B7 := [others => 0];
+         Lb.B8 := [others => 0];
+         Lb.B9 := [others => 0];
       --  Copy the nine Point14 layers into 0-based buffers,
       --  skipping empties (they read as the lead record).
       for I in 1 .. 9 loop
@@ -754,8 +845,8 @@ is
       Config : out Chunk_Config; Ok : in out Boolean)
    is
       C  : Chunk_Config;
-      EB : Natural := 0;
-      Off : Natural := 0;
+      EB : Natural range 0 .. Max_Rec := 0;
+      Off : Natural range 0 .. Max_Rec := 0;
    begin
       C.Format := Format;
       C.Rec_Len := Rec_Len;
@@ -840,7 +931,7 @@ is
          return;
                      end if;
                      C.Has_Gps := True;
-                     EB := EB + 8;
+                     Add_Field (EB, 8, Ok);
                   when 8 =>
                      if C.Has_Rgb then
                         Ok := False;
@@ -848,7 +939,7 @@ is
          return;
                      end if;
                      C.Has_Rgb := True;
-                     EB := EB + 6;
+                     Add_Field (EB, 6, Ok);
                   when 9 =>
                      if C.Has_Wave then
                         Ok := False;
@@ -856,7 +947,7 @@ is
          return;
                      end if;
                      C.Has_Wave := True;
-                     EB := EB + 29;
+                     Add_Field (EB, 29, Ok);
                   when 0 =>
                      if C.Byte_N > 0 then
                         Ok := False;
@@ -864,7 +955,7 @@ is
          return;
                      end if;
                      C.Byte_N := Natural (Item.Item_Size);
-                     EB := EB + C.Byte_N;
+                     Add_Field (EB, C.Byte_N, Ok);
                   when others =>
                      Ok := False;
                      Config := C;
@@ -879,7 +970,7 @@ is
          return;
                      end if;
                      C.Has_Rgb14 := True;
-                     EB := EB + 6;
+                     Add_Field (EB, 6, Ok);
                   when 12 =>
                      if C.Has_Rgb14 or C.Has_Nir then
                         Ok := False;
@@ -887,7 +978,7 @@ is
          return;
                      end if;
                      C.Has_Nir := True;
-                     EB := EB + 8;
+                     Add_Field (EB, 8, Ok);
                   when 13 =>
                      if C.Has_Wave14 then
                         Ok := False;
@@ -895,7 +986,7 @@ is
          return;
                      end if;
                      C.Has_Wave14 := True;
-                     EB := EB + 29;
+                     Add_Field (EB, 29, Ok);
                   when 14 =>
                      if C.Byte_N > 0 then
                         Ok := False;
@@ -903,7 +994,7 @@ is
          return;
                      end if;
                      C.Byte_N := Natural (Item.Item_Size);
-                     EB := EB + C.Byte_N;
+                     Add_Field (EB, C.Byte_N, Ok);
                   when others =>
                      Ok := False;
                      Config := C;
@@ -911,7 +1002,12 @@ is
                end case;
             end if;
          end;
+         exit when not Ok;
       end loop;
+      if not Ok then
+         Config := C;
+         return;
+      end if;
 
       if C.Byte_N > Max_Extra then
          Ok := False;
@@ -957,7 +1053,7 @@ is
                then
                   C.Byte_Off := Off;
                end if;
-               Off := Off + Natural (Item.Item_Size);
+               Add_Field (Off, Natural (Item.Item_Size), Ok);
             end;
          end loop;
       end if;
@@ -1022,8 +1118,8 @@ is
       Has_Wave14 : Boolean := False;
       Byte_N     : Natural := 0;
       Byte_Off   : Natural := 0;
-       EB         : Natural := 0;
-       Off        : Natural := 0;
+       EB         : Natural range 0 .. Max_Rec := 0;
+       Off        : Natural range 0 .. Max_Rec := 0;
        Chunked    : Boolean := False;
        Adaptive   : Boolean := False;
       Out_At     : Natural := 0;
@@ -1051,16 +1147,25 @@ is
       For_14 := Format >= 6;
       --  Raw LAS pass-through: the point block is flat records.
       if Compressor = No_Compression then
-         if Total > U64 (Natural'Last) / U64 (Rec_Len) then
+         if Total > Unsigned_64 (Natural'Last) then
             Ok := False;
             return;
          end if;
-         Need := Natural (Total * U64 (Rec_Len));
-         if Need > Points'Length then
+         Need := Natural (Total);
+         if Need > Natural'Last / Rec_Len then
+            Ok := False;
+            return;
+         end if;
+         Need := Need * Rec_Len;
+         if Need > 0 and then Need - 1 > Points'Last then
             Ok := False;
             return;
          end if;
          if Need > 0 then
+            if Points_At > Natural'Last - Need then
+               Ok := False;
+               return;
+            end if;
             Have (File, Points_At, Need, Ok);
             if not Ok then
                return;
@@ -1110,28 +1215,28 @@ is
                         return;
                      end if;
                      Has_Gps := True;
-                     EB := EB + 8;
+                     Add_Field (EB, 8, Ok);
                   when 8 =>
                      if Has_Rgb then
                         Ok := False;
                         return;
                      end if;
                      Has_Rgb := True;
-                     EB := EB + 6;
+                     Add_Field (EB, 6, Ok);
                   when 9 =>
                      if Has_Wave then
                         Ok := False;
                         return;
                      end if;
                      Has_Wave := True;
-                     EB := EB + 29;
+                     Add_Field (EB, 29, Ok);
                   when 0 =>
                      if Byte_N > 0 then
                         Ok := False;
                         return;
                      end if;
                      Byte_N := Natural (Item.Item_Size);
-                     EB := EB + Byte_N;
+                     Add_Field (EB, Byte_N, Ok);
                   when others =>
                      Ok := False;
                      return;
@@ -1144,35 +1249,39 @@ is
                         return;
                      end if;
                      Has_Rgb14 := True;
-                     EB := EB + 6;
+                     Add_Field (EB, 6, Ok);
                   when 12 =>
                      if Has_Rgb14 or Has_Nir then
                         Ok := False;
                         return;
                      end if;
                      Has_Nir := True;
-                     EB := EB + 8;
+                     Add_Field (EB, 8, Ok);
                   when 13 =>
                      if Has_Wave14 then
                         Ok := False;
                         return;
                      end if;
                      Has_Wave14 := True;
-                     EB := EB + 29;
+                     Add_Field (EB, 29, Ok);
                   when 14 =>
                      if Byte_N > 0 then
                         Ok := False;
                         return;
                      end if;
                      Byte_N := Natural (Item.Item_Size);
-                     EB := EB + Byte_N;
+                     Add_Field (EB, Byte_N, Ok);
                   when others =>
                      Ok := False;
                      return;
                end case;
             end if;
          end;
+         exit when not Ok;
       end loop;
+      if not Ok then
+         return;
+      end if;
       if Byte_N > Max_Extra then
          Ok := False;
          return;
@@ -1214,7 +1323,7 @@ is
                then
                   Byte_Off := Off;
                end if;
-               Off := Off + Natural (Item.Item_Size);
+               Add_Field (Off, Natural (Item.Item_Size), Ok);
             end;
          end loop;
       end if;

@@ -42,6 +42,8 @@ is
       Buf : Byte_Buffer; Pos : in out Natural;
       V : out Byte_Buffer; Ok : in out Boolean)
      with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then C.Count > 0
        and then Pt_Ctx <= 3
        and then V'First = 1
        and then V'Length = C.Count;
@@ -52,6 +54,8 @@ is
        Buf : in out Byte_Buffer; Pos : in out Natural;
        V : Byte_Buffer; Ok : in out Boolean)
       with Pre => Buf'First = 0
+        and then Buf'Last < Natural'Last
+        and then C.Count > 0
         and then Pt_Ctx <= 3
         and then V'First = 1
         and then V'Length = C.Count;
@@ -82,6 +86,7 @@ is
         and then Offs'First = 1
         and then Offs'Length = C.Count
         and then Bufs'First = 0
+        and then Bufs'Last < Natural'Last
         and then V'First = 1
         and then V'Length = C.Count;
 
@@ -103,6 +108,7 @@ is
         and then Offs'First = 1
         and then Offs'Length = C.Count
         and then Bufs'First = 0
+        and then Bufs'Last < Natural'Last
         and then V'First = 1
         and then V'Length = C.Count;
 

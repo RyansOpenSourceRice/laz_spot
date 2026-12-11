@@ -1,10 +1,18 @@
 package body Laz_Spot.Byte_Item
   with SPARK_Mode => On
 is
+   Empty_Codec : constant Symbol_Codec (Symbols => 256) :=
+     (Symbols => 256,
+      Counts => [others => 1],
+      Dist => [others => 0],
+      Update_Cycle => 0,
+      Symbols_Until_Update => 0);
 
    procedure Init_Context (C : out Byte_Context; First : Byte_Buffer) is
    begin
-      for I in 1 .. C.Count loop
+      C.Codecs := [others => Empty_Codec];
+      C.Prev := [1 .. C.Count => 0];
+      for I in First'Range loop
          Init_Symbols (C.Codecs (I), 256);
          C.Prev (I) := First (I);
       end loop;
@@ -17,13 +25,11 @@ is
    is
       Sym : Natural := 0;
    begin
-      for I in 1 .. C.Count loop
-         V (I) := C.Prev (I);
-      end loop;
+      V := C.Prev;
       if not Ok then
          return;
       end if;
-      for I in 1 .. C.Count loop
+      for I in V'Range loop
          Decode_Symbol (C.Codecs (I), S, Buf, Pos, Sym, Ok);
          if not Ok then
             return;
@@ -42,7 +48,7 @@ is
        if not Ok then
           return;
        end if;
-       for I in 1 .. C.Count loop
+       for I in C.Prev'Range loop
           Encode_Byte (C, I, S, Buf, Pos, V (I), Ok);
           if not Ok then
              return;
@@ -78,9 +84,12 @@ is
        if not Ok then
           return;
        end if;
-       Encode_Symbol
-         (C.Codecs (I), S, Buf, Pos,
-          Natural (V - C.Prev (I)), Ok);
+       declare
+          Sym : constant Natural := Natural (V - C.Prev (I));
+       begin
+          pragma Assert (Sym < 256);
+          Encode_Symbol (C.Codecs (I), S, Buf, Pos, Sym, Ok);
+       end;
        if not Ok then
           return;
        end if;

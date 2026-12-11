@@ -67,6 +67,7 @@ is
 
    function Get_Item (Buf : Byte_Buffer; Index : Natural) return Item
      with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
        and then Buf'Length >= Header_Length
        and then Index < Item_Count (Buf'Length);
 
@@ -149,10 +150,14 @@ is
    function Valid_Combination
      (Buf : Byte_Buffer; Format : Unsigned_8; Compressor : Unsigned_16)
       return Boolean
-     with Pre => Buf'First = 0 and then Payload_Complete (Buf'Length);
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then Payload_Complete (Buf'Length);
 
    --  Sum of item sizes; compare against the header record length.
    function Described_Length (Buf : Byte_Buffer) return Natural
-     with Pre => Buf'First = 0 and then Payload_Complete (Buf'Length);
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then Payload_Complete (Buf'Length);
 
 end Laz_Spot.Special_Vlr;

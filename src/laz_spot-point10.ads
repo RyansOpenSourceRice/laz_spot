@@ -35,10 +35,16 @@ is
 
    procedure Median_Insert (M : in out Streaming_Median; V : Integer_32);
 
+   subtype M_Range is Natural range 0 .. 15;
+   subtype L_Range is Natural range 0 .. 7;
+   subtype BB_Range is Natural range 0 .. 255;
+
    --  m (return combo) and l (return level) from Bit-Byte
    --  (R1 Figure 23), indexed [n][r].
-   type Map_Row is array (0 .. 7) of Natural;
+   type Map_Row is array (0 .. 7) of M_Range;
    type Map_8x8 is array (0 .. 7) of Map_Row;
+   type Level_Row is array (0 .. 7) of L_Range;
+   type Level_8x8 is array (0 .. 7) of Level_Row;
 
    Return_Map : constant Map_8x8 :=
      [[15, 14, 13, 12, 11, 10, 9, 8],
@@ -50,7 +56,7 @@ is
       [9, 10, 11, 12, 13, 14, 15, 14],
       [8, 9, 10, 11, 12, 13, 14, 15]];
 
-   Return_Level : constant Map_8x8 :=
+   Return_Level : constant Level_8x8 :=
      [[0, 1, 2, 3, 4, 5, 6, 7],
       [1, 0, 1, 2, 3, 4, 5, 6],
       [2, 1, 0, 1, 2, 3, 4, 5],
@@ -59,10 +65,6 @@ is
       [5, 4, 3, 2, 1, 0, 1, 2],
       [6, 5, 4, 3, 2, 1, 0, 1],
       [7, 6, 5, 4, 3, 2, 1, 0]];
-
-   subtype M_Range is Natural range 0 .. 15;
-   subtype L_Range is Natural range 0 .. 7;
-   subtype BB_Range is Natural range 0 .. 255;
 
    type Intensity_History is array (M_Range) of Unsigned_16;
    type Z_History is array (L_Range) of Integer_32;
@@ -77,10 +79,10 @@ is
 
    type Point10_Context is record
       Changed   : Symbol_Codec (Symbols => 64);
-      Bit_Byte  : BB_Codecs;
-      Class     : BB_Codecs;
-      Scan      : Scan_Codecs;
-      User_Data : BB_Codecs;
+      Bit_Byte  : BB_Codecs := [others => <>];
+      Class     : BB_Codecs := [others => <>];
+      Scan      : Scan_Codecs := [others => <>];
+      User_Data : BB_Codecs := [others => <>];
       Int_Bank  : Corrector_Bank;
       Int_I     : Intensity_Instances;
       Src_Bank  : Corrector_Bank;
@@ -110,13 +112,19 @@ is
      (C : in out Point10_Context; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       P : out Point_0; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then S.Length > 0
+       and then Pos <= Buf'Length;
 
    --  Store one point (Table 34 order), advancing the same state.
    procedure Encode_Next
      (C : in out Point10_Context; S : in out Stream;
       Buf : in out Byte_Buffer; Pos : in out Natural;
       P : Point_0; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then S.Length > 0
+       and then Pos <= Buf'Length;
 
 end Laz_Spot.Point10;

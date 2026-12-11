@@ -4,6 +4,14 @@ is
    function Get_Item (Buf : Byte_Buffer; Index : Natural) return Item is
       Off : constant Natural := Header_Length + Index * Item_Length;
    begin
+      pragma Assert (Index < Item_Count (Buf'Length));
+      pragma Assert (Item_Count (Buf'Length) <= Max_Items);
+      pragma Assert
+        (Item_Count (Buf'Length)
+           <= (Buf'Length - Header_Length) / Item_Length);
+      pragma Assert (Index <= Item_Count (Buf'Length) - 1);
+      pragma Assert
+        ((Index + 1) * Item_Length + Header_Length <= Buf'Length);
       return
         (Item_Type    => Get_U16 (Buf, Off),
          Item_Size    => Get_U16 (Buf, Off + 2),
@@ -26,12 +34,14 @@ is
 
    procedure Serialize_Params (P : Header_Params; Buf : out Byte_Buffer) is
    begin
+      Buf := (Buf'Range => 0);
       Put_U16 (Buf, 0, P.Compressor);
       Put_U16 (Buf, 2, P.Coder);
       Buf (4) := P.Version_Major;
       Buf (5) := P.Version_Minor;
       Put_U16 (Buf, 6, P.Version_Revision);
       Put_U32 (Buf, 8, P.Options);
+      pragma Assert (Buf'First <= 12 and then Buf'Last >= 15);
       Put_U32 (Buf, 12, P.Chunk_Size);
       Put_U64 (Buf, 16, 16#FFFF_FFFF_FFFF_FFFF#);
       Put_U64 (Buf, 24, 16#FFFF_FFFF_FFFF_FFFF#);
@@ -60,8 +70,10 @@ is
       Base       : Type_Seq;
       Byte_Type  : Unsigned_16) return Boolean
      with Pre => Buf'First = 0
-       and then Count <= Item_Count (Buf'Length)
-       and then Base'Length <= Count;
+       and then Buf'Last < Natural'Last
+       and then Base'First = 0
+       and then Base'Length <= Max_Items
+       and then Count <= Item_Count (Buf'Length);
    --  Base types in order, correct sizes and versions, plus an
    --  optional trailing byte-item of the generation's kind.
 
@@ -72,14 +84,16 @@ is
       Base       : Type_Seq;
       Byte_Type  : Unsigned_16) return Boolean
    is
-      Full : constant Boolean := Count = Base'Length + 1;
+      Full : Boolean;
    begin
-      if Count /= Base'Length and not Full then
+      if Count < Base'Length or else Count > Base'Length + 1 then
          return False;
       end if;
+      Full := Count = Base'Length + 1;
       for I in Base'Range loop
+         pragma Loop_Invariant (I >= Base'First);
          declare
-            T : constant Item := Get_Item (Buf, I - Base'First);
+            T : constant Item := Get_Item (Buf, I);
          begin
             if T.Item_Type /= Base (I)
               or else not Item_Size_Ok (T)
@@ -145,6 +159,8 @@ is
       Count : constant Natural := Item_Count (Buf'Length);
    begin
       for I in 1 .. Count loop
+         pragma Loop_Invariant (Count = Item_Count (Buf'Length));
+         pragma Loop_Invariant (I <= Max_Items);
          pragma Loop_Invariant (Total <= (I - 1) * 65_535);
          Total := Total + Natural (Get_Item (Buf, I - 1).Item_Size);
       end loop;

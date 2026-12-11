@@ -7,10 +7,12 @@ is
       Lead_Ctx : Natural := 0)
    is
    begin
+      for I in C.Ctx'Range loop
+         Wave13.Init_Context (C.Ctx (I), First);
+      end loop;
       C.Used := [others => False];
       C.Cur := Lead_Ctx;
       C.First := First;
-      Wave13.Init_Context (C.Ctx (Lead_Ctx), First);
       C.Used (Lead_Ctx) := True;
    end Init_Context;
 
@@ -32,9 +34,17 @@ is
        end if;
         if not C.Used (Pt_Ctx) then
            if C.Used (C.Cur) then
-              Wave13.Init_Context (C.Ctx (Pt_Ctx), C.Ctx (C.Cur).Prev);
+              declare
+                 F : constant Packet := C.Ctx (C.Cur).Prev;
+              begin
+                 Wave13.Init_Context (C.Ctx (Pt_Ctx), F);
+              end;
            else
-              Wave13.Init_Context (C.Ctx (Pt_Ctx), C.First);
+              declare
+                 F : constant Packet := C.First;
+              begin
+                 Wave13.Init_Context (C.Ctx (Pt_Ctx), F);
+              end;
            end if;
            C.Used (Pt_Ctx) := True;
            Wave13.Decode_Next (C.Ctx (Pt_Ctx), S, Buf, Pos, P, Ok);
@@ -67,9 +77,17 @@ is
        end if;
        if not C.Used (Pt_Ctx) then
           if C.Used (C.Cur) then
-             Wave13.Init_Context (C.Ctx (Pt_Ctx), C.Ctx (C.Cur).Prev);
+             declare
+                F : constant Packet := C.Ctx (C.Cur).Prev;
+             begin
+                Wave13.Init_Context (C.Ctx (Pt_Ctx), F);
+             end;
           else
-             Wave13.Init_Context (C.Ctx (Pt_Ctx), C.First);
+             declare
+                F : constant Packet := C.First;
+             begin
+                Wave13.Init_Context (C.Ctx (Pt_Ctx), F);
+             end;
           end if;
           C.Used (Pt_Ctx) := True;
           Wave13.Encode_Next (C.Ctx (Pt_Ctx), S, Buf, Pos, P, Ok);

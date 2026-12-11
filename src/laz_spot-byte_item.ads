@@ -30,7 +30,7 @@ is
       (C : in out Byte_Context; S : in out Stream;
        Buf : Byte_Buffer; Pos : in out Natural;
        V : out Byte_Buffer; Ok : in out Boolean)
-      with Pre => Buf'First = 0
+      with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
         and then C.Count > 0
         and then V'First = 1
         and then V'Length = C.Count;
@@ -42,7 +42,7 @@ is
       (C : in out Byte_Context; I : Natural; S : in out Stream;
        Buf : Byte_Buffer; Pos : in out Natural;
        V : out Unsigned_8; Ok : in out Boolean)
-      with Pre => Buf'First = 0
+      with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
         and then C.Count > 0
         and then I in 1 .. C.Count;
 
@@ -51,7 +51,7 @@ is
       (C : in out Byte_Context; S : in out Stream;
        Buf : in out Byte_Buffer; Pos : in out Natural;
        V : Byte_Buffer; Ok : in out Boolean)
-      with Pre => Buf'First = 0
+      with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
         and then C.Count > 0
         and then V'First = 1
         and then V'Length = C.Count;
@@ -62,7 +62,7 @@ is
       (C : in out Byte_Context; I : Natural; S : in out Stream;
        Buf : in out Byte_Buffer; Pos : in out Natural;
        V : Unsigned_8; Ok : in out Boolean)
-      with Pre => Buf'First = 0
+      with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
         and then C.Count > 0
         and then I in 1 .. C.Count;
 

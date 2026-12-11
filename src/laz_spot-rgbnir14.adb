@@ -13,13 +13,16 @@ is
 
     procedure Init_One
       (C : in out RgbNir14_Context; Pt_Ctx : Natural;
-       Rgb_Source : Rgb_Triple; Nir_Source : Unsigned_16);
+       Rgb_Source : Rgb_Triple; Nir_Source : Unsigned_16)
+      with Pre => Pt_Ctx <= 3;
 
     procedure Init_Context
       (C : out RgbNir14_Context; First_Rgb : Rgb_Triple;
        First_Nir : Unsigned_16; Lead_Ctx : Natural := 0)
     is
     begin
+       C.Rgb := [others => <>];
+       C.Nir := [others => <>];
        C.Used := [others => False];
        C.Cur := Lead_Ctx;
        C.First_Rgb := First_Rgb;
@@ -44,6 +47,7 @@ is
      (Nc : in out Nir_Codecs; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       V : out Unsigned_16; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
    is
       Cv  : Natural := 0;
       Sym : Natural := 0;
@@ -81,6 +85,7 @@ is
      (Nc : in out Nir_Codecs; S : in out Stream;
       Buf : in out Byte_Buffer; Pos : in out Natural;
       V : Unsigned_16; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
    is
       Cv : Natural := 0;
    begin

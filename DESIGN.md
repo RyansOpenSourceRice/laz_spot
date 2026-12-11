@@ -22,7 +22,13 @@
 - **Vectors are generated, not hand-waved.** Small LASzip-written pairs cover formats 0-10, extra bytes, and multi-chunk files; the generator source and hashes live beside them. This is what turns the dX instance-order and 12.2 quirk claims into a reproducible test.
 - **Validation is separate from decoding.** `Coherence` checks geometry, counts, and layer-table fit without touching point codecs; the fuzz corpus exercises both layers with bounded buffers.
 - **No hangs on corrupt input.** Zero-width intervals (impossible on valid streams, possible on corrupt ones) fail via `Ok = False` instead of looping the renormalizer; every byte read/write is bounds-checked. The `fuzz/seeds` corpus drives `File_Info`, `Coherence`, and `Reader` with bounded caps.
-- **Proof debt is visible.** The Silver target is not yet green for the existing codec bodies; `./prove.sh` is the intended gate while remediation proceeds in the separate proof workstream.
+- **Proof debt is visible.** Silver is the target and
+  `./prove.sh` is the blocking gate for every unit except
+  `Laz_Spot.Assembly`, which is flow-verified and tracked in
+  `SPECIFICATION.md`: its five decoder contexts are locals whose
+  discriminant-sized codec arrays unroll into ~12 MB of Why3
+  initialisation axioms, so a bounded Silver run is not achievable
+  until those arrays become fixed-size.
 - **Root overflow documented.** Same §29 note as `las_spot`: Alire + GPR + CI + planning docs exceed the soft file budget by design.
 
 ## Skipped CI jobs

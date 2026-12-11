@@ -2,7 +2,7 @@
 
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`). Updated as part of the change.
 
-## [0.1.0] - 2026-12-09
+## [0.1.0] - 2026-12-11
 
 ### Added
 - Repo bootstrap mirroring `las_spot` standards: `alire.toml` (depends on
@@ -110,8 +110,33 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   VLR, clears the compression marker, copies VLRs/EVLRs, preserves
   internal WDP offsets, and matches the reference LAS layout.
 - CI: `test` checks out the `las_spot` sibling, `sast` runs
-  OpenGrep, and `prove.sh` targets laz_spot units. Silver proof
-  remediation is tracked separately and is not yet a blocking gate.
+  OpenGrep, and a blocking `proof` job runs `./prove.sh` over every
+  `laz_spot` unit.
+
+### Fixed
+- Silver proof is now a blocking CI gate for every unit except
+  `Laz_Spot.Assembly`. Remediation covered the other units at
+  `--level=2` with `--checks-as-errors=on`: arithmetic stream/codec
+  bounds and zero-length guards, integer codec-width/counter
+  invariants, map/index and layer-buffer bounds, initialization
+  contracts, and buffer preconditions across the
+  point/RGB/wave/GPS/special-VLR/chunk/framing units. Behaviour on
+  valid LAZ input is unchanged; corrupt state now fails cleanly with
+  `Ok = False` instead of risking overflow, an out-of-range index, or
+  a divide-by-zero.
+- `Laz_Spot.Assembly` is flow-verified in the gate and remains
+  Silver proof debt, documented in `SPECIFICATION.md`: its five
+  decoder contexts are locals whose discriminant-sized codec arrays
+  unroll into ~12 MB of Why3 initialisation axioms, so a bounded
+  Silver run is not achievable until those arrays become fixed-size.
+- `Laz_Spot.Assembly.Decode_Chunk` and `Decode_Points` now require
+  `File'Last < Natural'Last`, the same bound the per-item decoders
+  already declare. `Byte14.Decode_Next`/`Encode_Next`/`Decode_Layered`/
+  `Encode_Layered` declare it explicitly too, so callers stay inside
+  `Natural` while slicing the image. `Decode_Chunk_Table` gained a
+  postcondition that the decoded count fits the caller's table array,
+  and the lazy bounds helpers (`Have`, `Emit`) no longer convert a
+  `Natural'Last`-sized length.
 - Rotating-channel wave files written by lazrs 0.8.2 diverge from
   the LASzip wire order (its own reader disagrees with its writer;
   the reference reader agrees with this crate), so those inputs

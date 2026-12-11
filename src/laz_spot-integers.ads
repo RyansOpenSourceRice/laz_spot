@@ -73,7 +73,8 @@ is
    procedure Init_Bank (B : out Corrector_Bank);
 
    --  (Re)start one instance for 8-, 16-, or 32-bit differences.
-   procedure Init_Instance (I : out Integer_Instance; Bits : Width_Bits);
+   procedure Init_Instance (I : out Integer_Instance; Bits : Width_Bits)
+     with Post => I.Bits = Bits and then I.K.Symbols = Bits + 1;
 
    --  Encode one pre-differenced value, reporting the k used
    --  (callers needing k-chained instance selection, e.g. Point10
@@ -83,7 +84,8 @@ is
       S : in out Stream;
       Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       C_Value : Integer_32; K_Used : out Natural; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last,
+       Post => Inst.Bits = Inst.Bits'Old and then K_Used <= 32;
 
    --  Decode one value, reporting the k used (R1 Figure 20).
    procedure Decode_Diff
@@ -92,7 +94,8 @@ is
       Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       C_Value : out Integer_32; K_Used : out Natural;
       Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last,
+       Post => Inst.Bits = Inst.Bits'Old and then K_Used <= 32;
 
    --  Encode/decode one signed 32-bit difference (call after
    --  Init_Instance (I, 32)).
@@ -101,14 +104,16 @@ is
       S : in out Stream;
       Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred, Value : Integer_32; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Inst.Bits = 32;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last,
+       Post => Inst.Bits = Inst.Bits'Old;
 
    procedure Decode_I32
      (Bank : in out Corrector_Bank; Inst : in out Integer_Instance;
       S : in out Stream;
       Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred : Integer_32; Value : out Integer_32; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Inst.Bits = 32;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last,
+       Post => Inst.Bits = Inst.Bits'Old;
 
    --  Unsigned 16-bit differences (call after Init_Instance (I, 16)).
    procedure Encode_I16
@@ -116,14 +121,16 @@ is
       S : in out Stream;
       Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred, Value : Unsigned_16; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Inst.Bits = 16;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last,
+       Post => Inst.Bits = Inst.Bits'Old;
 
    procedure Decode_I16
      (Bank : in out Corrector_Bank; Inst : in out Integer_Instance;
       S : in out Stream;
       Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred : Unsigned_16; Value : out Unsigned_16; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Inst.Bits = 16;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last,
+       Post => Inst.Bits = Inst.Bits'Old;
 
    --  Unsigned 8-bit differences (call after Init_Instance (I, 8)).
    procedure Encode_I8
@@ -131,13 +138,15 @@ is
       S : in out Stream;
       Buf : in out Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred, Value : Unsigned_8; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Inst.Bits = 8;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last,
+       Post => Inst.Bits = Inst.Bits'Old;
 
    procedure Decode_I8
      (Bank : in out Corrector_Bank; Inst : in out Integer_Instance;
       S : in out Stream;
       Buf : Las_Spot.Types.Byte_Buffer; Pos : in out Natural;
       Pred : Unsigned_8; Value : out Unsigned_8; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Inst.Bits = 8;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last,
+       Post => Inst.Bits = Inst.Bits'Old;
 
 end Laz_Spot.Integers;

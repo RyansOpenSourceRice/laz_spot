@@ -8,6 +8,10 @@ is
      (IEEE_Float_64, Unsigned_64);
    function From_U64 is new Ada.Unchecked_Conversion
      (Unsigned_64, IEEE_Float_64);
+   pragma Annotate
+     (GNATprove, Intentional,
+      "type is unsuitable as a target for unchecked conversion",
+      "IEEE bit patterns include invalid values; documented trust boundary");
    function To_I32 is new Ada.Unchecked_Conversion
      (Unsigned_32, Integer_32);
    function To_U32 is new Ada.Unchecked_Conversion
@@ -31,7 +35,9 @@ is
      ((F + 1) mod 4);
 
    function Succ_Frame (F : Frame_Index; Steps : Natural) return Frame_Index is
-     ((F + Steps) mod 4);
+     ((F + Steps) mod 4)
+     with Pre => Steps <= 3,
+          Post => Succ_Frame'Result <= 3;
 
    procedure Init_Context (C : out Gpstime_Context; First : IEEE_Float_64) is
    begin
@@ -88,10 +94,11 @@ is
      (C : in out Gpstime_Context; Base : Integer_32; D : Integer_32)
    is
    begin
-      C.Counter (C.Frame) := C.Counter (C.Frame) + 1;
-      if C.Counter (C.Frame) > 3 then
+      if C.Counter (C.Frame) >= 3 then
          C.Deltas (C.Frame) := ISum32 (Base, D);
          C.Counter (C.Frame) := 0;
+      else
+         C.Counter (C.Frame) := C.Counter (C.Frame) + 1;
       end if;
    end Bump_Counter;
 
@@ -100,6 +107,7 @@ is
       Buf : Byte_Buffer; Pos : in out Natural;
       Zero_Kind : Boolean; V : Natural;
       G : out IEEE_Float_64; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
    is
       D      : Integer_32 := 0;
       K_Drop : Natural := 0;
@@ -108,6 +116,7 @@ is
       High   : Unsigned_32 := 0;
       Mult   : Integer_64 := 0;
    begin
+      G := From_U64 (C.Prev (C.Frame));
       if Zero_Kind then
          case V is
             when 0 =>
@@ -273,7 +282,9 @@ is
       or else (not Zero_Kind and then V in 513 .. 515));
 
    function Switch_Steps (Zero_Kind : Boolean; V : Natural) return Natural is
-     (if Zero_Kind then V - 2 else V - 512);
+     (if Zero_Kind then V - 2 else V - 512)
+     with Pre => (if Zero_Kind then V in 3 .. 5 else V in 513 .. 515),
+          Post => Switch_Steps'Result in 1 .. 3;
 
    function Is_Full_Store (Zero_Kind : Boolean; V : Natural) return Boolean is
      ((Zero_Kind and then V = 2)
@@ -445,7 +456,17 @@ is
       then
          null;
       elsif Zero_V and then V = 1 then
-         D_Low := Integer_32 (To_I64 (Want - C.Prev (C.Frame)));
+         declare
+            D64 : constant Integer_64 := To_I64 (Want - C.Prev (C.Frame));
+         begin
+            if D64 < Integer_64 (Integer_32'First)
+              or else D64 > Integer_64 (Integer_32'Last)
+            then
+               Ok := False;
+               return;
+            end if;
+            D_Low := Integer_32 (D64);
+         end;
          Encode_Diff
            (C.Low_Bank, C.Low_I (0), S, Buf, Pos,
             IDiff32 (0, D_Low), K_Drop, Ok);
@@ -456,7 +477,17 @@ is
          C.Counter (C.Frame) := 0;
          C.Prev (C.Frame) := Want;
       elsif not Zero_V and then V = 0 then
-         D_Low := Integer_32 (To_I64 (Want - C.Prev (C.Frame)));
+         declare
+            D64 : constant Integer_64 := To_I64 (Want - C.Prev (C.Frame));
+         begin
+            if D64 < Integer_64 (Integer_32'First)
+              or else D64 > Integer_64 (Integer_32'Last)
+            then
+               Ok := False;
+               return;
+            end if;
+            D_Low := Integer_32 (D64);
+         end;
          Encode_Diff
            (C.Low_Bank, C.Low_I (7), S, Buf, Pos,
             IDiff32 (0, D_Low), K_Drop, Ok);

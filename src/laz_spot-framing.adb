@@ -2,7 +2,11 @@ package body Laz_Spot.Framing
   with SPARK_Mode => On
 is
 
-   function Has_Point14 (Vlr : Byte_Buffer) return Boolean is
+   function Has_Point14 (Vlr : Byte_Buffer) return Boolean
+     with Pre => Vlr'First = 0
+       and then Vlr'Last < Natural'Last
+       and then Payload_Complete (Vlr'Length)
+   is
       Found : Boolean := False;
    begin
       if Item_Count (Vlr'Length) = 0 then
@@ -28,12 +32,24 @@ is
             T : constant Item := Get_Item (Vlr, I);
          begin
             if T.Item_Type = RGB14_Item then
+               if Need = Natural'Last then
+                  return 0;
+               end if;
                Need := Need + 1;
             elsif T.Item_Type = RGBNIR14_Item then
+               if Need > Natural'Last - 2 then
+                  return 0;
+               end if;
                Need := Need + 2;
             elsif T.Item_Type = Wavepacket14_Item then
+               if Need = Natural'Last then
+                  return 0;
+               end if;
                Need := Need + 1;
             elsif T.Item_Type = Byte14_Item then
+               if Natural (T.Item_Size) > Natural'Last - Need then
+                  return 0;
+               end if;
                Need := Need + Natural (T.Item_Size);
             end if;
          end;
@@ -46,7 +62,15 @@ is
    begin
       if Index > 0 then
          for I in 0 .. Index - 1 loop
-            Off := Off + Natural (Get_Item (Vlr, I).Item_Size);
+            declare
+               Size : constant Natural :=
+                 Natural (Get_Item (Vlr, I).Item_Size);
+            begin
+               if Size > Natural'Last - Off then
+                  return Natural'Last;
+               end if;
+               Off := Off + Size;
+            end;
          end loop;
       end if;
       return Off;
@@ -56,7 +80,10 @@ is
      (Unsigned_32 (Buf (At_Pos))
       or Shift_Left (Unsigned_32 (Buf (At_Pos + 1)), 8)
       or Shift_Left (Unsigned_32 (Buf (At_Pos + 2)), 16)
-      or Shift_Left (Unsigned_32 (Buf (At_Pos + 3)), 24));
+      or Shift_Left (Unsigned_32 (Buf (At_Pos + 3)), 24))
+     with Pre => At_Pos >= Buf'First
+       and then At_Pos <= Natural'Last - 3
+       and then At_Pos + 3 <= Buf'Last;
 
    procedure Decode_Layer_Table
      (Vlr : Byte_Buffer; Buf : Byte_Buffer; Layer_Pos : Natural;
@@ -86,21 +113,29 @@ is
          Ok := False;
          return;
       end if;
-      if Need > Sizes'Length then
+      if Need > Sizes'Last then
          Ok := False;
          return;
       end if;
-      if Buf'Length < 4 * Need or else Layer_Pos > Buf'Length - 4 * Need
+      if 4 * Need - 1 > Buf'Last - Buf'First
+        or else Layer_Pos < Buf'First
+        or else Layer_Pos > Buf'Last - (4 * Need - 1)
       then
          Ok := False;
          return;
       end if;
       for I in 0 .. Need - 1 loop
-         Sizes (Sizes'First + I) := LE_U32 (Buf, Layer_Pos + 4 * I);
+         pragma Loop_Invariant (I <= Need);
+         pragma Loop_Invariant (Layer_Pos + 4 * I <= Buf'Last - 3);
+         Sizes (I) := LE_U32 (Buf, Layer_Pos + 4 * I);
       end loop;
       Num := Need;
-      Chunk_Size := Sizes (Sizes'First);
+      Chunk_Size := Sizes (0);
       if Chunk_Size = 0 then
+         Ok := False;
+         return;
+      end if;
+      if Need > (Natural'Last - Layer_Pos) / 4 then
          Ok := False;
          return;
       end if;
@@ -115,7 +150,17 @@ is
    begin
       if Index > 1 then
          for I in 1 .. Index - 1 loop
-            Off := Off + Natural (Sizes (Sizes'First + I));
+            if Sizes (I) > Unsigned_32 (Natural'Last) then
+               return Natural'Last;
+            end if;
+            declare
+               Size : constant Natural := Natural (Sizes (I));
+            begin
+               if Size > Natural'Last - Off then
+                  return Natural'Last;
+               end if;
+               Off := Off + Size;
+            end;
          end loop;
       end if;
       return Off;

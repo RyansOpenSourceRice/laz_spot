@@ -36,7 +36,8 @@ is
      (Buf : Byte_Buffer; Table_Pos : Natural;
       Adaptive : Boolean;
       Chunks : out Chunk_Array; Num : out Natural; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last and then Chunks'First = 0,
+          Post => (if Ok and then Num > 0 then Num - 1 <= Chunks'Last);
 
    --  File offset of the first chunk: right after the 8-byte
    --  table-position field for chunked layouts, at the point-data
@@ -51,6 +52,6 @@ is
    function Chunk_Offset
      (First : Unsigned_64; Chunks : Chunk_Array; Index : Natural)
       return Unsigned_64
-     with Pre => Index < Chunks'Length;
+     with Pre => Chunks'First = 0 and then Index <= Chunks'Last;
 
 end Laz_Spot.Chunks;

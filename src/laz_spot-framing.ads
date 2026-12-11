@@ -29,12 +29,15 @@ is
    --  0-5 have no layer table). Byte14 contributes one entry per
    --  byte of its item size.
    function Layer_Entry_Count (Vlr : Byte_Buffer) return Natural
-     with Pre => Vlr'First = 0 and then Payload_Complete (Vlr'Length);
+     with Pre => Vlr'First = 0
+       and then Vlr'Last < Natural'Last
+       and then Payload_Complete (Vlr'Length);
 
    --  Byte offset of item Index within the uncompressed first
    --  record (items stored in VLR order, R1 11.7 Table 31).
    function Item_Offset (Vlr : Byte_Buffer; Index : Natural) return Natural
      with Pre => Vlr'First = 0
+       and then Vlr'Last < Natural'Last
        and then Payload_Complete (Vlr'Length)
        and then Index < Item_Count (Vlr'Length);
 
@@ -51,8 +54,10 @@ is
       Chunk_Size : out Unsigned_32; Data_Start : out Natural;
       Ok : in out Boolean)
      with Pre => Vlr'First = 0
+       and then Vlr'Last < Natural'Last
        and then Payload_Complete (Vlr'Length)
-       and then Buf'First = 0;
+       and then Buf'First = 0
+       and then Sizes'First = 0;
 
    --  Payload offset of layer Index (0-based over the decoded
    --  slice): Data_Start plus earlier layer sizes. Pass the decoded
@@ -60,6 +65,6 @@ is
    function Layer_Offset
      (Sizes : Layer_Array; Index : Natural; Data_Start : Natural)
       return Natural
-     with Pre => Index < Sizes'Length;
+     with Pre => Sizes'First = 0 and then Index <= Sizes'Last;
 
 end Laz_Spot.Framing;

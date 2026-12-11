@@ -38,13 +38,17 @@ is
      (C : in out Wave14_Context; Pt_Ctx : Natural; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       P : out Packet; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Pt_Ctx <= 3;
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then Pt_Ctx <= 3;
 
    --  Store one packet under point context Pt_Ctx (0..3).
    procedure Encode_Next
      (C : in out Wave14_Context; Pt_Ctx : Natural; S : in out Stream;
       Buf : in out Byte_Buffer; Pos : in out Natural;
       P : Packet; Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Pt_Ctx <= 3;
+     with Pre => Buf'First = 0
+       and then Buf'Last < Natural'Last
+       and then Pt_Ctx <= 3;
 
 end Laz_Spot.Wave14;

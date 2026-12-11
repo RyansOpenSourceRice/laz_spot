@@ -38,13 +38,13 @@ is
      (C : in out Rgb_Context; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       V : out Rgb_Triple; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
 
    --  Store one color (Table 42 order), advancing the same state.
    procedure Encode_Next
      (C : in out Rgb_Context; S : in out Stream;
       Buf : in out Byte_Buffer; Pos : in out Natural;
       V : Rgb_Triple; Ok : in out Boolean)
-     with Pre => Buf'First = 0;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
 
 end Laz_Spot.Rgb;

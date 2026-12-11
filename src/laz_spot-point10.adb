@@ -18,21 +18,28 @@ is
      (To_I32 (To_U32 (A) - To_U32 (B)));
 
    function Int_Inst (M : Natural) return Natural is
-     (if M <= 2 then M else 3);
+     (if M <= 2 then M else 3)
+     with Post => Int_Inst'Result in Intensity_Instances'Range;
 
    function X_Inst (N : Natural) return Natural is
      --  R1 names the two instances only as "n = 1" vs "n /= 1";
      --  single-return pulses use 1, matching the dY/dZ +1 rule.
-     (if N = 1 then 1 else 0);
+     (if N = 1 then 1 else 0)
+     with Post => X_Inst'Result in X_Instances'Range;
 
-   function Y_Inst (K_X, N : Natural) return Natural is
+   function Y_Inst (K_X, N : Natural) return Natural
+     with Post => Y_Inst'Result in Y_Instances'Range
+   is
       Base : constant Natural := (if K_X < 20 then 2 * (K_X / 2) else 20);
    begin
       return Base + (if N = 1 then 1 else 0);
    end Y_Inst;
 
-   function Z_Inst (K_X, K_Y, N : Natural) return Natural is
-      K_XY : constant Natural := (K_X + K_Y) / 2;
+   function Z_Inst (K_X, K_Y, N : Natural) return Natural
+     with Post => Z_Inst'Result in Z_Instances'Range
+   is
+      K_XY : constant Natural :=
+        Natural ((Unsigned_64 (K_X) + Unsigned_64 (K_Y)) / 2);
       Base : constant Natural :=
         (if K_XY < 18 then 2 * (K_XY / 2) else 18);
    begin
@@ -63,6 +70,7 @@ is
       for I in 1 .. 4 loop
          J := I;
          while J > 0 and then Tmp (J) < Tmp (J - 1) loop
+            pragma Loop_Invariant (J <= 4);
             T := Tmp (J);
             Tmp (J) := Tmp (J - 1);
             Tmp (J - 1) := T;
@@ -75,6 +83,10 @@ is
 
    procedure Init_Context (C : out Point10_Context; First : Point_0) is
    begin
+      C.Bit_Byte := [others => <>];
+      C.Class := [others => <>];
+      C.Scan := [others => <>];
+      C.User_Data := [others => <>];
       Init_Symbols (C.Changed, 64);
       for I in BB_Range loop
          Init_Symbols (C.Bit_Byte (I), 256);
@@ -90,6 +102,7 @@ is
       end loop;
       Init_Bank (C.Src_Bank);
       Init_Instance (C.Src_I, 16);
+      pragma Assert (C.Src_I.Bits = 16);
       Init_Bank (C.X_Bank);
       for I in X_Instances'Range loop
          Init_Instance (C.X_I (I), 32);

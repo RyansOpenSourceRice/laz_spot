@@ -7,6 +7,7 @@ is
        Lead_Ctx : Natural := 0)
     is
     begin
+       C.Ctx := [others => <>];
        C.Used := [others => False];
        C.Cur := Lead_Ctx;
        C.First := First;
@@ -22,6 +23,8 @@ is
      (C : in out Rgb14_Context; Pt_Ctx : Natural;
       Use_Ctx : out Natural; Quirk_From : out Natural;
       Quirk : out Boolean)
+     with Pre => Pt_Ctx <= 3,
+          Post => Use_Ctx <= 3 and then Quirk_From <= 3
    is
    begin
       Use_Ctx := Pt_Ctx;
@@ -30,8 +33,11 @@ is
       if Pt_Ctx /= C.Cur or else not C.Used (Pt_Ctx) then
          if not C.Used (Pt_Ctx) then
             if C.Used (C.Cur) then
-               Rgb.Init_Context
-                 (C.Ctx (Pt_Ctx), C.Ctx (C.Cur).Prev);
+               declare
+                  F : constant Rgb_Triple := C.Ctx (C.Cur).Prev;
+               begin
+                  Rgb.Init_Context (C.Ctx (Pt_Ctx), F);
+               end;
             else
                Rgb.Init_Context (C.Ctx (Pt_Ctx), C.First);
             end if;

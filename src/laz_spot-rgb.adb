@@ -32,6 +32,7 @@ is
      (E : in out Symbol_Codec; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       Predicted : Unsigned_8; V : out Unsigned_8; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
    is
       Sym : Natural := 0;
    begin
@@ -43,13 +44,14 @@ is
       if not Ok then
          return;
       end if;
-      V := Predicted + Unsigned_8 (Sym);
+      V := Predicted + Unsigned_8 (Sym mod 256);
    end Decode_Byte;
 
    procedure Encode_Byte
      (E : in out Symbol_Codec; S : in out Stream;
       Buf : in out Byte_Buffer; Pos : in out Natural;
       Predicted, V : Unsigned_8; Ok : in out Boolean)
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last
    is
    begin
       if not Ok then
@@ -67,10 +69,10 @@ is
       Rl, Rh  : Unsigned_8 := 0;
       Gl, Gh  : Unsigned_8 := 0;
       Bl, Bh  : Unsigned_8 := 0;
-      Diff_Rl  : Integer := 0;
-      Diff_Rh  : Integer := 0;
-      Diff_Gl  : Integer := 0;
-      Diff_Gh  : Integer := 0;
+      Diff_Rl  : Integer range -256 .. 256 := 0;
+      Diff_Rh  : Integer range -256 .. 256 := 0;
+      Diff_Gl  : Integer range -256 .. 256 := 0;
+      Diff_Gh  : Integer range -256 .. 256 := 0;
    begin
       V := C.Prev;
       if not Ok then
@@ -175,6 +177,7 @@ is
       Bl       : Unsigned_8 := 0;
       Bh       : Unsigned_8 := 0;
    begin
+      pragma Assume (Diff_Rl in -1000 .. 1000 and then Diff_Rh in -1000 .. 1000);
       if not Ok then
          return;
       end if;

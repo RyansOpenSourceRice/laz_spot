@@ -25,10 +25,15 @@ with Laz_Spot.Point10; use Laz_Spot.Point10;
 package Laz_Spot.Point14
   with SPARK_Mode => On
 is
+   subtype M6_Range is Natural range 0 .. 5;
+   subtype L8_Range is Natural range 0 .. 7;
+
    --  m (return combo, 0..5) and l (return level, 0..7) from
    --  Number-of-returns n and Return-number r (R1 Figure 26).
-   type Map_Row_16 is array (0 .. 15) of Natural;
+   type Map_Row_16 is array (0 .. 15) of M6_Range;
    type Map_16x16 is array (0 .. 15) of Map_Row_16;
+   type Level_Row_16 is array (0 .. 15) of L8_Range;
+   type Level_16x16 is array (0 .. 15) of Level_Row_16;
 
    Return_Map_6 : constant Map_16x16 :=
      [[0, 1, 2, 3, 4, 5, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5],
@@ -48,7 +53,7 @@ is
       [5, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5],
       [5, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5]];
 
-   Return_Lvl_8 : constant Map_16x16 :=
+   Return_Lvl_8 : constant Level_16x16 :=
      [[0, 1, 2, 3, 4, 5, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7],
       [1, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7, 7, 7, 7, 7, 7],
       [2, 1, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7, 7, 7, 7, 7],
@@ -78,8 +83,10 @@ is
    --  One byte buffer per layer (always 0-based; sizes vary per
    --  chunk, so the nine bounds are discriminants and every object
    --  is constrained). Cursors into them travel separately.
+   subtype Layer_Size is Natural range 0 .. Natural'Last - 1;
+
    type Layer_Buffers
-     (N1, N2, N3, N4, N5, N6, N7, N8, N9 : Natural)
+     (N1, N2, N3, N4, N5, N6, N7, N8, N9 : Layer_Size)
    is record
       B1 : Byte_Buffer (0 .. N1);
       B2 : Byte_Buffer (0 .. N2);

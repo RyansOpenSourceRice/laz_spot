@@ -50,7 +50,9 @@ is
       V : out Rgb_Triple; Nir : out Unsigned_16;
       Ok : in out Boolean)
      with Pre => Buf_Rgb'First = 0
+       and then Buf_Rgb'Last < Natural'Last
        and then Buf_Nir'First = 0
+       and then Buf_Nir'Last < Natural'Last
        and then Pt_Ctx <= 3;
 
    --  Store one color + NIR under point context Pt_Ctx (0..3).
@@ -61,7 +63,9 @@ is
       Pos_Rgb, Pos_Nir : in out Natural;
       V : Rgb_Triple; Nir : Unsigned_16; Ok : in out Boolean)
      with Pre => Buf_Rgb'First = 0
+       and then Buf_Rgb'Last < Natural'Last
        and then Buf_Nir'First = 0
+       and then Buf_Nir'Last < Natural'Last
        and then Pt_Ctx <= 3;
 
 end Laz_Spot.RgbNir14;

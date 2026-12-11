@@ -59,7 +59,11 @@ LAZ 1.4 (OGC 24-070r1 / LAZ R1) decompression layer on `las_spot`:
   `LASreadPoint`/`LASwritePoint` (fresh `U32 context = 0` per
   point; the POINT14 item only assigns it on a scanner-channel
   change, so followers see the new channel on a change and 0
-  otherwise).
+  otherwise). `Decode_Chunk` and `Decode_Points` require
+  `File'Last < Natural'Last`, matching the `Buf'Last` bound every
+  per-item decoder already declares: an image with a
+  `Natural'Last`-sized index range has a length that does not fit
+  in `Natural`.
 - Integer compressor (R1 clause 10.5): 8/16/32-bit differences with
   wrap mappings, encode + decode.
 - File discovery and header normalization (`Laz_Spot.File_Info`):
@@ -109,9 +113,25 @@ against LASzip-written reference files (clean-file E2E green).
   round-trips are bit-identical.
 - AUnit + E2E vector tests and the malformed-shape corpus run on every
   change.
-- Silver proof is the target contract. `./prove.sh` targets the
-  `laz_spot` units; current proof remediation is tracked separately and
-  is not yet a blocking CI gate.
+- Silver proof is a blocking contract for every `laz_spot` unit except
+  `Laz_Spot.Assembly`. CI runs `./prove.sh` at `--level=2` with
+  `--checks-as-errors=on`, bounded steps/time (20 s, 20 000 steps) and
+  `--no-inlining`, and fails on any unproved check.
+- Documented proof debt: `Laz_Spot.Assembly` is flow-verified in the
+  gate but not yet Silver-proven. Its five decoder contexts are
+  declared as locals, and each context type carries
+  discriminant-sized codec arrays whose default initialisation is
+  unrolled into the Why3 task (~12 MB of axioms for the entity), so
+  every check pays that context cost and the run does not finish in
+  bounded time. Clearing it needs fixed-size codec arrays (or a
+  context-state redesign) across `Arithmetic`/`Integers` and the
+  point/RGB/wave contexts. `PROVE_SILVER_ALL=1 ./prove.sh` attempts
+  the full run.
+- Corrupt stream state (zero-length intervals, out-of-range counters,
+  inconsistent codec widths) is rejected with `Ok = False` before any
+  narrowing or indexing that could raise. Per-item decoders declare
+  `Buf'Last < Natural'Last` on the image buffer, so slice bounds stay
+  representable in `Natural`; `Assembly` mirrors that on `File`.
 
 ## References
 
