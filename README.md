@@ -21,8 +21,9 @@ Unofficial implementation. No affiliation with, endorsement by, or ownership cla
   chunk-shape fuzz corpus.
 - Example tools for inspect, validate, decode-check, and
   `laz_decompress` to a valid LAS 1.4 file.
-- Silver proof remediation is tracked separately; the proof script
-  is present but is not yet a blocking CI gate.
+- Silver proof is a blocking CI gate for every unit except
+  `Laz_Spot.Assembly`, which is flow-verified; its remaining proof
+  debt is documented in `SPECIFICATION.md`.
 
 ## Install
 
@@ -119,5 +120,8 @@ the CI `test` job does:
 ./check.sh   # library, tests/E2E/fuzz, examples, example smoke tests
 ```
 
-`./prove.sh` runs the Silver prover over the `laz_spot` units. Proof
-remediation is currently tracked outside this release gate.
+`./prove.sh` proves each `laz_spot` unit at Silver (`--level=2`,
+`--checks-as-errors=on`, bounded steps/time) and is a blocking CI job.
+`Laz_Spot.Assembly` is flow-verified there; its Silver run is
+documented debt (see `SPECIFICATION.md`). `PROVE_SILVER_ALL=1
+./prove.sh` attempts the full run including that unit.

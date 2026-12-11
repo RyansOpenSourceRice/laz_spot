@@ -32,8 +32,11 @@ Living direction doc. Updated as part of the change that shifts direction.
 
 - Publish `las_spot` then `laz_spot` to the Alire index (operator-only;
   outside the v0.1 implementation gate).
-- Complete Silver proof remediation for the laz_spot units
-  (`./prove.sh`); tracked in the separate proof workstream.
+- Clear the `Laz_Spot.Assembly` Silver proof debt so the gate covers
+  it too: replace the discriminant-sized codec arrays in the decoder
+  contexts with fixed-size storage (or redesign the context state),
+  then prove the unit at `--level=2`. The rest of the units are green
+  behind the blocking gate.
 - Revisit additional regression vectors for third-party writer quirks
   as they are reported.
 
