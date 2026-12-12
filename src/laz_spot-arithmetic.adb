@@ -559,7 +559,7 @@ is
          end if;
          pragma Assert (S.Length > 0);
          if Count < 64 then
-            pragma Assume (Hi < 2 ** (Count - 16));
+            pragma Assert (Hi < 2 ** (Count - 16));
          end if;
          Write_Bits (S, Buf, Pos, Count - 16, Hi, Ok);
          return;

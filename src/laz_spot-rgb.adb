@@ -177,7 +177,7 @@ is
       Bl       : Unsigned_8 := 0;
       Bh       : Unsigned_8 := 0;
    begin
-      pragma Assume (Diff_Rl in -1000 .. 1000 and then Diff_Rh in -1000 .. 1000);
+      pragma Assert (Diff_Rl in -255 .. 255 and then Diff_Rh in -255 .. 255);
       if not Ok then
          return;
       end if;
