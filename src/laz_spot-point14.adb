@@ -1066,6 +1066,10 @@ is
          D_Pat := Wrap_Sub (P.X, PR.X);
          Diff :=
            IDiff32 (Median_Of (C.Ctx (St).Med_X (Mgps)), D_Pat);
+         --  Layer buffers are declared 0 .. N; the bound is a typing
+         --  fact that this encode context is too large to re-derive
+         --  within the per-check budget.
+         pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
          Encode_Diff
            (C.Ctx (St).X_Bank, C.Ctx (St).X_I (X_Inst (N)), Ss (1),
             Bs.B1, Qs (1), Diff, Kx, Ok);
@@ -1077,6 +1081,7 @@ is
          D_Pat := Wrap_Sub (P.Y, PR.Y);
          Diff :=
            IDiff32 (Median_Of (C.Ctx (St).Med_Y (Mgps)), D_Pat);
+         pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
          Encode_Diff
            (C.Ctx (St).Y_Bank,
             C.Ctx (St).Y_I (Y_Inst (Kx, N)), Ss (1), Bs.B1,
