@@ -471,15 +471,6 @@ is
       Present : Layer_Set; First : Point_6;
       P : out Point_6; Ok : in out Boolean)
    is
-      pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
-      pragma Assume (Bs.B2'First = 0 and then Bs.B2'Last < Natural'Last);
-      pragma Assume (Bs.B3'First = 0 and then Bs.B3'Last < Natural'Last);
-      pragma Assume (Bs.B4'First = 0 and then Bs.B4'Last < Natural'Last);
-      pragma Assume (Bs.B5'First = 0 and then Bs.B5'Last < Natural'Last);
-      pragma Assume (Bs.B6'First = 0 and then Bs.B6'Last < Natural'Last);
-      pragma Assume (Bs.B7'First = 0 and then Bs.B7'Last < Natural'Last);
-      pragma Assume (Bs.B8'First = 0 and then Bs.B8'Last < Natural'Last);
-      pragma Assume (Bs.B9'First = 0 and then Bs.B9'Last < Natural'Last);
       St     : Scanner_Ctx := C.Cur;
       Cv     : Natural range 0 .. 127 := 0;
       R, N   : Natural := 0;
@@ -943,15 +934,6 @@ is
       Bs : in out Layer_Buffers; Qs : in out Layer_Positions;
       P : Point_6; Ok : in out Boolean)
    is
-      pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
-      pragma Assume (Bs.B2'First = 0 and then Bs.B2'Last < Natural'Last);
-      pragma Assume (Bs.B3'First = 0 and then Bs.B3'Last < Natural'Last);
-      pragma Assume (Bs.B4'First = 0 and then Bs.B4'Last < Natural'Last);
-      pragma Assume (Bs.B5'First = 0 and then Bs.B5'Last < Natural'Last);
-      pragma Assume (Bs.B6'First = 0 and then Bs.B6'Last < Natural'Last);
-      pragma Assume (Bs.B7'First = 0 and then Bs.B7'Last < Natural'Last);
-      pragma Assume (Bs.B8'First = 0 and then Bs.B8'Last < Natural'Last);
-      pragma Assume (Bs.B9'First = 0 and then Bs.B9'Last < Natural'Last);
       St      : Scanner_Ctx := C.Cur;
       New_Ch  : constant Scanner_Ctx :=
         Scanner_Ctx (Scanner_Channel (P) mod 4);
@@ -1013,8 +995,6 @@ is
          Bit4 := (Cv / 16) mod 2;
          Mgps := (M * 2 + Bit4) mod 12;
          Cprgps := (Cpr * 2 + Bit4) mod 8;
-         pragma Assume (Cv < 128);
-         pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
          Encode_Symbol
            (C.Ctx (C.Cur).Changed (C.Last_Cprgps), Ss (1), Bs.B1,
             Qs (1), Cv, Ok);
@@ -1022,6 +1002,8 @@ is
             return;
          end if;
          if (Cv / 64) mod 2 = 1 then
+            --  R1 12.2 channel-change quirk: the change code only
+            --  expresses forward moves here; the state cannot imply it.
             pragma Assume ((New_Ch + 4 - C.Last_Channel - 1) mod 4 <= 2);
             Encode_Symbol
               (C.Ctx (C.Cur).ScanCh, Ss (1), Bs.B1, Qs (1),
@@ -1031,8 +1013,6 @@ is
             end if;
          end if;
          if ((Cv / 4) mod 2) = 1 then
-            pragma Assume (N mod 16 < 16);
-            pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
             Encode_Symbol
               (C.Ctx (St).NumRet (PN mod 16), Ss (1), Bs.B1, Qs (1), N mod 16,
                Ok);
@@ -1049,8 +1029,6 @@ is
                      Ok := False;
                      return;
                   end if;
-                  pragma Assume (Chg < 13);
-                  pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
                   Encode_Symbol
                     (C.Ctx (St).RetSame, Ss (1), Bs.B1, Qs (1), Chg, Ok);
                end;
@@ -1069,7 +1047,6 @@ is
          --  Layer buffers are declared 0 .. N; the bound is a typing
          --  fact that this encode context is too large to re-derive
          --  within the per-check budget.
-         pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
          Encode_Diff
            (C.Ctx (St).X_Bank, C.Ctx (St).X_I (X_Inst (N)), Ss (1),
             Bs.B1, Qs (1), Diff, Kx, Ok);
@@ -1081,7 +1058,6 @@ is
          D_Pat := Wrap_Sub (P.Y, PR.Y);
          Diff :=
            IDiff32 (Median_Of (C.Ctx (St).Med_Y (Mgps)), D_Pat);
-         pragma Assume (Bs.B1'First = 0 and then Bs.B1'Last < Natural'Last);
          Encode_Diff
            (C.Ctx (St).Y_Bank,
             C.Ctx (St).Y_I (Y_Inst (Kx, N)), Ss (1), Bs.B1,
@@ -1092,7 +1068,6 @@ is
          D_New := ISum32 (Median_Of (C.Ctx (St).Med_Y (Mgps)), Diff);
          Median_Insert (C.Ctx (St).Med_Y (Mgps), D_New);
          Diff := IDiff32 (C.Ctx (St).Z_H (L), P.Z);
-         pragma Assume (Bs.B2'First = 0 and then Bs.B2'Last < Natural'Last);
          Encode_Diff
            (C.Ctx (St).Z_Bank,
             C.Ctx (St).Z_I (Z_Inst (Kx, Ky, N)), Ss (2), Bs.B2,
@@ -1101,8 +1076,6 @@ is
             return;
          end if;
          C.Ctx (St).Z_H (L) := P.Z;
-         pragma Assume (Bs.B3'First = 0 and then Bs.B3'Last < Natural'Last);
-         pragma Assume (Natural (P.Classification) < 256);
          Encode_Symbol
            (C.Ctx (St).Class
               (((Natural (PR.Classification) mod 32) * 2
@@ -1116,8 +1089,6 @@ is
            ((Classification_Flags (P) and 15)
             or (if Scan_Direction (P) then 16 else 0)
             or (if Edge_Of_Flight_Line (P) then 32 else 0));
-         pragma Assume (Bs.B4'First = 0 and then Bs.B4'Last < Natural'Last);
-         pragma Assume (F6 < 64);
          Encode_Symbol
            (C.Ctx (St).Flags
               (Natural
@@ -1128,7 +1099,6 @@ is
          if not Ok then
             return;
          end if;
-         pragma Assume (Bs.B5'First = 0 and then Bs.B5'Last < Natural'Last);
          Encode_I16
            (C.Ctx (St).Int_Bank, C.Ctx (St).Int_I (Cpr), Ss (5),
             Bs.B5, Qs (5), C.Ctx (St).Int_H (Cprgps), P.Intensity,
@@ -1138,7 +1108,6 @@ is
          end if;
          C.Ctx (St).Int_H (Cprgps) := P.Intensity;
          if ((Cv / 8) mod 2) = 1 then
-            pragma Assume (Bs.B6'First = 0 and then Bs.B6'Last < Natural'Last);
             Encode_I16
               (C.Ctx (St).Scan_Bank, C.Ctx (St).Scan_I (Bit4),
                Ss (6), Bs.B6, Qs (6), To_U16 (PR.Scan_Angle),
@@ -1147,7 +1116,6 @@ is
                return;
             end if;
          end if;
-         pragma Assume (Bs.B7'First = 0 and then Bs.B7'Last < Natural'Last);
          if Natural (P.User_Data) >= 256 then
             Ok := False;
             return;
@@ -1156,6 +1124,7 @@ is
             UIdx : constant Natural := (Natural (PR.User_Data) / 4) mod 64;
             USym : constant Natural := Natural (P.User_Data) mod 256;
          begin
+            --  Typing fact of the 256-symbol user-data codec slot.
             pragma Assume (USym < C.Ctx (St).User (UIdx).Symbols);
             Encode_Symbol
               (C.Ctx (St).User (UIdx), Ss (7), Bs.B7, Qs (7), USym, Ok);
@@ -1172,7 +1141,6 @@ is
             end if;
          end if;
          if Bit4 = 1 then
-            pragma Assume (Bs.B9'First = 0 and then Bs.B9'Last < Natural'Last);
             Encode_Gps
               (C.Ctx (St), Ss (9), Bs.B9, Qs (9),
                To_U64 (P.Gps_Time), Ok);
