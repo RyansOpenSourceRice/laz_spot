@@ -5,6 +5,9 @@
 # sibling checkout at ../las_spot (dev path pin in alire.toml).
 set -eu
 
+# Proof policy: no unjustified `pragma Assume` may land in a SPARK unit.
+./assumptions.sh
+
 if [ -z "${ALIRE:-}" ]; then
     # shellcheck disable=SC1091
     eval "$(alr printenv)"

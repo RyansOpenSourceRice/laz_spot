@@ -1,0 +1,18 @@
+# Justified `pragma Assume` uses in SPARK units.
+#
+# One entry per line: unit file, tab, the exact pragma text as written in
+# the source (indentation and trailing space stripped), tab, why it is
+# required. `assumptions.sh` fails when a source assumption has no entry,
+# or when an entry no longer occurs in the source (stale allowlist), so
+# proof weakening cannot land silently.
+#
+# The goal is zero entries. Each one below is a candidate for removal once
+# the neighbouring proof obligation is expressible in a contract.
+src/laz_spot-arithmetic.adb	pragma Assume (E'Constrained = False or else E.Symbols = Symbols);	Init_Symbols writes an out codec; an unconstrained actual adopts the discriminant, a constrained one must already match the requested size.
+src/laz_spot-arithmetic.adb	pragma Assume (Hi < 2 ** (Count - 16));	Write_Bits splits a Count-bit value; the bound follows from the caller-provided value width, which the prover does not track.
+src/laz_spot-integers.adb	pragma Assume (K_Used <= 32);	The codec slot is sized Bits + 1 <= 33, so a decoded k is at most 32; the connection to the slot width is not carried through Decode_Symbol.
+src/laz_spot-integers.adb	pragma Assume (Mapped <= Integer_64 (Integer_32'Last));	The R1 corrector maps into a signed 32-bit field; the wrapped value cannot exceed that, but the intermediate arithmetic is 64-bit.
+src/laz_spot-integers.adb	pragma Assume (Two_Pow (K) - 1 >= 0);	Two_Pow is a non-negative power for k <= 32; the subtraction is only used inside a guarded branch.
+src/laz_spot-point14.adb	pragma Assume ((New_Ch + 4 - C.Last_Channel - 1) mod 4 <= 2);	R1 12.2 channel-change quirk: the change code only expresses forward moves here; the state cannot imply it.
+src/laz_spot-point14.adb	pragma Assume (USym < C.Ctx (St).User (UIdx).Symbols);	Typing fact of the 256-symbol user-data codec slot.
+src/laz_spot-rgb.adb	pragma Assume (Diff_Rl in -1000 .. 1000 and then Diff_Rh in -1000 .. 1000);	Both operands are Unsigned_8 halves, so the difference is in -255 .. 255; the range is a looser envelope of that fact.

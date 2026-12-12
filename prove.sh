@@ -30,6 +30,9 @@ fi
 proof_tmp="${PROVE_TMPDIR:-$PWD/obj/proof-tmp}"
 export TMPDIR="$proof_tmp"
 
+# Proof policy: no unjustified `pragma Assume` may land in a SPARK unit.
+./assumptions.sh || exit 1
+
 silver_debt="laz_spot-assembly.adb"
 # Units intentionally outside SPARK (IO/streaming glue and header
 # normalisation, SPECIFICATION.md). gnatprove reports "no checks
