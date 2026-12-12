@@ -546,8 +546,11 @@ is
          N := Natural (Number_Of_Returns (C.Ctx (St).Prev));
       end if;
       declare
+         --  Return numbers are four bits wide; the mod keeps the
+         --  subsequent additions and the RetDiff index inside their
+         --  declared ranges without a case split.
          PRr : constant Natural :=
-           Natural (Return_Number (C.Ctx (St).Prev));
+           Natural (Return_Number (C.Ctx (St).Prev)) mod 16;
       begin
          case Cv mod 4 is
             when 0 =>
@@ -564,7 +567,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  R := (PRr + Sym + 2) mod 16;
+                  R := (PRr + (Sym mod 16) + 2) mod 16;
                else
                   Decode_Symbol
                     (C.Ctx (St).RetDiff (PRr), Ss (1), Bs.B1,
@@ -631,7 +634,7 @@ is
             PF : constant Natural := Natural
               ((Classification_Flags (PP) and 15)
                or (if Scan_Direction (PP) then 16 else 0)
-               or (if Edge_Of_Flight_Line (PP) then 32 else 0));
+               or (if Edge_Of_Flight_Line (PP) then 32 else 0)) mod 64;
          begin
             Decode_Symbol
               (C.Ctx (St).Flags (PF), Ss (4), Bs.B4, Qs (4), Sym,

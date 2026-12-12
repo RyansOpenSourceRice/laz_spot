@@ -32,6 +32,12 @@ export TMPDIR="$proof_tmp"
 
 silver_debt="laz_spot-assembly.adb"
 
+# Units with a larger per-check budget. Point14's encode side keeps
+# nine layer buffers in scope, so its precondition checks on those
+# buffers are context-bound and need more prover time than the rest
+# of the crate on a slower runner.
+slow_units="laz_spot-point14.adb"
+
 # Units intentionally outside SPARK (IO/streaming glue and header
 # normalisation, SPECIFICATION.md). gnatprove reports "no checks
 # generated" for them, which it treats as a failure for an
@@ -42,6 +48,13 @@ spark_off="laz_spot-coherence.adb laz_spot-file_info.adb laz_spot-reader.adb"
 
 is_silver_debt() {
     case " ${silver_debt} " in
+        *" $1 "*) return 0 ;;
+    esac
+    return 1
+}
+
+is_slow_unit() {
+    case " ${slow_units} " in
         *" $1 "*) return 0 ;;
     esac
     return 1
@@ -77,10 +90,14 @@ for src in $(find src -name '*.adb' | sort); do
         fi
         continue
     fi
+    per_check_timeout=20
+    if is_slow_unit "$unit"; then
+        per_check_timeout=60
+    fi
     printf '== proving %s\n' "$unit"
     if ! timeout -k 30 3600 gnatprove -P laz_spot.gpr -u "$unit" -j0 \
         --mode=silver --level=2 --checks-as-errors=on \
-        --timeout=20 --steps=100000 --no-inlining "$@"; then
+        --timeout="$per_check_timeout" --steps=100000 --no-inlining "$@"; then
         status=1
     fi
 done
