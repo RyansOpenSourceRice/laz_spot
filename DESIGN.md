@@ -22,13 +22,20 @@
 - **Vectors are generated, not hand-waved.** Small LASzip-written pairs cover formats 0-10, extra bytes, and multi-chunk files; the generator source and hashes live beside them. This is what turns the dX instance-order and 12.2 quirk claims into a reproducible test.
 - **Validation is separate from decoding.** `Coherence` checks geometry, counts, and layer-table fit without touching point codecs; the fuzz corpus exercises both layers with bounded buffers.
 - **No hangs on corrupt input.** Zero-width intervals (impossible on valid streams, possible on corrupt ones) fail via `Ok = False` instead of looping the renormalizer; every byte read/write is bounds-checked. The `fuzz/seeds` corpus drives `File_Info`, `Coherence`, and `Reader` with bounded caps.
-- **Proof debt is visible.** Silver is the target and
+- **Proof debt is visible and measured.** Silver is the target and
   `./prove.sh` is the blocking gate for every unit except
   `Laz_Spot.Assembly`, which is flow-verified and tracked in
-  `SPECIFICATION.md`: its five decoder contexts are locals whose
-  discriminant-sized codec arrays unroll into ~12 MB of Why3
-  initialisation axioms, so a bounded Silver run is not achievable
-  until those arrays become fixed-size.
+  `SPECIFICATION.md`. The assembly entity that needs the five decoder
+  contexts translates to ~14.9 MB of Why3 declarations; that bulk is
+  the `dynamic_invariant`/entry-assumption family generated for the
+  nested discriminated records, not the checks themselves. Three
+  storage variants were measured: fixed `0 .. Max_Symbols` codec
+  arrays shrink the entity by only 28% while growing context memory
+  roughly tenfold, type-level relaxed initialisation changes nothing,
+  and an entity that declares a single `Point10_Context` still needs
+  6.6 MB. Clearing the debt therefore needs discriminant-free codec
+  types (one specialised type per symbol count), not fixed-size
+  arrays; that is a separate redesign, recorded in `ROADMAP.md`.
 - **Root overflow documented.** Same §29 note as `las_spot`: Alire + GPR + CI + planning docs exceed the soft file budget by design.
 
 ## Skipped CI jobs

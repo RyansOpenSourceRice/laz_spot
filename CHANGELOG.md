@@ -2,6 +2,29 @@
 
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`). Updated as part of the change.
 
+## [Unreleased]
+
+### Changed
+- CI pins `actions/checkout` 6.1.0 and `actions/setup-python` 6.3.0 (both
+  Node 24) and runs push builds only for `main` and `dev`, so tag pushes
+  no longer duplicate a run. The proof toolchain stays pinned to
+  `gnat_native=16.1.0` / `gnatprove=16.2.0` (see `SPECIFICATION.md`).
+
+### Fixed
+- `Laz_Spot.Point14` no longer relies on the 30 layer-buffer
+  `pragma Assume (Bs.Bn'First = 0 ...)` annotations, nor on five
+  trivially-true ones; the unit proves without them (342 checks). The
+  two remaining assumptions are the R1 12.2 channel-change quirk and
+  the 256-symbol user-data codec slot, both documented at the call site.
+
+### Notes
+- Codec-storage measurements are recorded in `DESIGN.md` and
+  `ROADMAP.md`: fixed-size codec arrays cut the assembly entity's Why3
+  declarations by 28% at ~10x context memory, relaxed initialisation
+  changes nothing, and a single `Point10_Context` entity still needs
+  6.6 MB. Clearing the assembly proof debt therefore needs
+  discriminant-free codec types, not fixed-size arrays.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

@@ -33,10 +33,17 @@ Living direction doc. Updated as part of the change that shifts direction.
 - Publish `las_spot` then `laz_spot` to the Alire index (operator-only;
   outside the v0.1 implementation gate).
 - Clear the `Laz_Spot.Assembly` Silver proof debt so the gate covers
-  it too: replace the discriminant-sized codec arrays in the decoder
-  contexts with fixed-size storage (or redesign the context state),
-  then prove the unit at `--level=2`. The rest of the units are green
-  behind the blocking gate.
+  it too. Measured (2026-12-12): the five-context entity is ~14.9 MB of
+  Why3 declarations, and the cost is the `dynamic_invariant` axioms of
+  nested discriminated codec records. Fixed-size codec arrays give only
+  -28% at ~10x context memory, relaxed initialisation gives nothing,
+  and one `Point10_Context` alone is 6.6 MB. The viable direction is
+  discriminant-free codec types (one specialised type per symbol
+  count), then re-prove the codec-bearing units and assembly.
+- Make the proof gate independent of gnatprove 16.2.0 (an intermediate
+  SPARK build) by retiring the layer-buffer `Buf'First = 0`
+  preconditions, either through First-agnostic primitive contracts or
+  the same discriminant-free codec work.
 - Revisit additional regression vectors for third-party writer quirks
   as they are reported.
 
