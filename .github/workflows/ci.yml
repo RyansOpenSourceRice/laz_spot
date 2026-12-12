@@ -29,9 +29,7 @@ jobs:
       - uses: alire-project/setup-alire@b607671067a8ca5d7b7f4a12dadb4dc009cd2cc7 # v3
         with:
           version: 2.1.1
-      - run: alr index --update-all
-      - run: alr --force toolchain --select --local gnat_native=16.1.0 gprbuild --disable-assistant
-        working-directory: laz_spot
+          toolchain: gnat_native=16.1.0 gprbuild
       - run: ./check.sh
         working-directory: laz_spot
   proof:
@@ -49,9 +47,7 @@ jobs:
       - uses: alire-project/setup-alire@b607671067a8ca5d7b7f4a12dadb4dc009cd2cc7 # v3
         with:
           version: 2.1.1
-      - run: alr index --update-all
-      - run: alr --force toolchain --select --local gnat_native=16.1.0 gprbuild --disable-assistant
-        working-directory: laz_spot
+          toolchain: gnat_native=16.1.0 gprbuild
       - run: alr install gnatprove=16.2.0
       - run: alr exec -- ./prove.sh
         working-directory: laz_spot
