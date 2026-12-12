@@ -27,7 +27,8 @@ jobs:
           repository: RyansOpenSourceRice/las_spot
           path: las_spot
       - uses: alire-project/setup-alire@b607671067a8ca5d7b7f4a12dadb4dc009cd2cc7 # v3
-      - run: alr toolchain --select --local gnat_native=16.1.0 gprbuild --disable-assistant
+      - run: alr index --update-all
+      - run: alr --force toolchain --select --local gnat_native=16.1.0 gprbuild --disable-assistant
         working-directory: laz_spot
       - run: ./check.sh
         working-directory: laz_spot
@@ -44,7 +45,8 @@ jobs:
           repository: RyansOpenSourceRice/las_spot
           path: las_spot
       - uses: alire-project/setup-alire@b607671067a8ca5d7b7f4a12dadb4dc009cd2cc7 # v3
-      - run: alr toolchain --select --local gnat_native=16.1.0 gprbuild --disable-assistant
+      - run: alr index --update-all
+      - run: alr --force toolchain --select --local gnat_native=16.1.0 gprbuild --disable-assistant
         working-directory: laz_spot
       - run: alr install gnatprove=16.2.0
       - run: alr exec -- ./prove.sh
