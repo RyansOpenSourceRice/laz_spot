@@ -1,6 +1,6 @@
 name = "laz_spot"
 description = "LAZ 1.4 decompression layer on las_spot (Ada/SPARK)"
-version = "0.1.0"
+version = "0.2.0"
 licenses = "Apache-2.0"
 website = "https://github.com/RyansOpenSourceRice/laz_spot"
 

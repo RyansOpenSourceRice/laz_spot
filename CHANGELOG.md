@@ -4,6 +4,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Changed
 - CI pins `actions/checkout` 6.1.0 and `actions/setup-python` 6.3.0 (both
   Node 24) and runs push builds only for `main` and `dev`, so tag pushes
