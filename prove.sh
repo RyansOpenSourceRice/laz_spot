@@ -28,6 +28,8 @@ fi
 
 # Keep prover temporaries off small /tmp tmpfs mounts.
 proof_tmp="${PROVE_TMPDIR:-$PWD/obj/proof-tmp}"
+# mktemp in assumptions.sh uses TMPDIR, which must exist before the loop.
+mkdir -p "$proof_tmp"
 export TMPDIR="$proof_tmp"
 
 # Proof policy: no unjustified `pragma Assume` may land in a SPARK unit.

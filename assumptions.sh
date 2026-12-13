@@ -16,8 +16,14 @@ if [ ! -d src ]; then
     exit 1
 fi
 
-actual=$(mktemp) || exit 1
-allowed=$(mktemp) || exit 1
+# TMPDIR may point at the prover scratch, which is created by the
+# caller; fall back to /tmp if it is not there yet.
+tmproot="${TMPDIR:-/tmp}"
+if [ ! -d "$tmproot" ]; then
+    tmproot=/tmp
+fi
+actual=$(mktemp "$tmproot/laz_spot_assumptions.XXXXXX") || exit 1
+allowed=$(mktemp "$tmproot/laz_spot_assumptions.XXXXXX") || exit 1
 trap 'rm -f "$actual" "$allowed"' EXIT HUP INT TERM
 
 # file<TAB>pragma text, sorted, from the real (non-comment) lines.
