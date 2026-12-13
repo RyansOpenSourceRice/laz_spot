@@ -526,7 +526,8 @@ is
                      TB (J) := File (FPos + Off + J - 1);
                   end loop;
                   Byte14.Init_Context
-                    (CB14, TB (1 .. Byte_N), Lead_Ctx);
+                    (CB14, TB (1 .. Natural'Max (Byte_N, 1)),
+                     Lead_Ctx);
                   Off := Off + Byte_N;
                when others =>
                   Ok := False;

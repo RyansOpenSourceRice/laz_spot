@@ -32,23 +32,6 @@ Living direction doc. Updated as part of the change that shifts direction.
 
 - Publish `las_spot` then `laz_spot` to the Alire index (operator-only;
   outside the v0.1 implementation gate).
-- Clear the `Laz_Spot.Assembly` Silver proof debt so the gate covers
-  it too. Status (2026-12-12): `Copy_Layer` plus static-bound codec
-  subtypes take the 6-10 entity from 38.5 MB to 29.8 MB (-23%), and a
-  full run now terminates at 903/1006 checks with 68 unproved in
-  3h15 (shared machine). The remaining work, in order:
-  1. checked-add helper for `FPos + Off` and `Off + k` so the offset
-     arithmetic carries a proved guard instead of a config invariant;
-  2. `Payload_Complete`/`Header_Length` preconditions on the local
-     chunk decoders and their callers, plus `Points'First = 0`;
-  3. loop invariants for the rebuild offsets (`Off <= Rec_Len`) and
-     the layer index (`L <= Sizes'Last`), including the `Byte_N`
-     maximum;
-  4. re-prove the two chunk decoders at `--timeout=60 --steps=200000`
-     (the hardest proved check already needs 13 s), then the unit.
-  If the last step still does not fit the 180-minute CI budget, split
-  the two chunk decoders into child packages and prove them in
-  parallel.
 - Make the proof gate independent of gnatprove 16.2.0 (an intermediate
   SPARK build) by retiring the layer-buffer `Buf'First = 0`
   preconditions, either through First-agnostic primitive contracts or

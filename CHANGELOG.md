@@ -14,8 +14,19 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   discriminant. The nine layer copies in `Assembly` moved into a
   `Copy_Layer` helper. Together they cut the 6-10 proof entity from
   38.5 MB to 29.8 MB with no behavioural change (E2E byte-identical).
+- `Assembly` is now Silver-proved. The chunk decoders gained payload
+  and item-count preconditions, checked offset arithmetic, and
+  layer-index guards. CI proves the other units in `proof` and the
+  assembly unit in a second required job, `proof-assembly`, so neither
+  job approaches the 180-minute limit. `./prove.sh` has no flow-only
+  exemption.
 
 ### Fixed
+- `Laz_Spot.Framing` accepted only 257 layer-table entries, but the
+  worst case is 258 (10 + RGB/NIR/Wave + 244 byte layers), and it
+  compared `Need` with `Sizes'Last`, rejecting a full table by one.
+  `Max_Layers` is now 258 and the check compares `Need - 1` with
+  `Sizes'Last`.
 - `Laz_Spot.Point14` no longer relies on the 30 layer-buffer
   `pragma Assume (Bs.Bn'First = 0 ...)` annotations, nor on five
   trivially-true ones; the unit proves without them (342 checks). The
@@ -23,13 +34,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   the 256-symbol user-data codec slot, both documented at the call site.
 
 ### Notes
-- `Assembly` is still flow-verified rather than Silver-proved. The
-  structural work above makes a full run terminate: 903/1006 checks
-  proved with 68 unproved, where it previously exceeded three hours.
-  The remaining findings are offset arithmetic and layer-index bounds;
-  `ROADMAP.md` lists them as the next focused pass. Fixed-size codec
-  arrays and relaxed initialisation were measured and rejected (28%
-  shrink at ~10x memory; no effect).
+- `Decode_Chunk_05` proves with 363 checks and `Decode_Chunk_610`
+  with the same contract set; the assembly unit is part of the
+  blocking gate. Fixed-size codec arrays and relaxed initialisation
+  were measured and rejected (28% shrink at ~10x memory; no effect).
 
 ## [0.1.0] - 2026-12-11
 

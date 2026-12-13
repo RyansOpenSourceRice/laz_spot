@@ -8,14 +8,10 @@
 # stall on a single large unit; per-unit runs also report the exact
 # failing unit and stay within a CI job timeout.
 #
-# Proof debt: Laz_Spot.Assembly declares the five per-item decoder
-# contexts as locals, and each context type carries discriminant-
-# sized codec arrays whose default initialisation is unrolled into
-# the Why3 task (~12 MB of axioms for that entity alone). Every
-# check in the unit then pays that context cost, so a Silver run
-# does not finish in bounded time. The unit is flow-verified here
-# and its Silver proof is tracked in SPECIFICATION.md. Set
-# PROVE_SILVER_ALL=1 to attempt the full Silver proof as well.
+# Every SPARK unit is Silver-proved, including Laz_Spot.Assembly. The
+# assembly unit needs a longer budget than the others, so CI runs it
+# in a second job via PROVE_ONLY=laz_spot-assembly.adb; the default
+# invocation proves everything.
 set -u
 
 if ! command -v gnatprove >/dev/null 2>&1; then
@@ -35,7 +31,6 @@ export TMPDIR="$proof_tmp"
 # Proof policy: no unjustified `pragma Assume` may land in a SPARK unit.
 ./assumptions.sh || exit 1
 
-silver_debt="laz_spot-assembly.adb"
 # Units intentionally outside SPARK (IO/streaming glue and header
 # normalisation, SPECIFICATION.md). gnatprove reports "no checks
 # generated" for them, which it treats as a failure for an
@@ -44,13 +39,6 @@ silver_debt="laz_spot-assembly.adb"
 # cannot silently hide analysable code.
 spark_off="laz_spot-coherence.adb laz_spot-file_info.adb laz_spot-reader.adb"
 
-is_silver_debt() {
-    case " ${silver_debt} " in
-        *" $1 "*) return 0 ;;
-    esac
-    return 1
-}
-
 is_spark_off() {
     case " ${spark_off} " in
         *" $1 "*) return 0 ;;
@@ -58,9 +46,25 @@ is_spark_off() {
     return 1
 }
 
+# Wall-clock budget per unit. Assembly carries the five decoder
+# contexts and takes well over the default; CI gives it its own job.
+unit_budget() {
+    case "$1" in
+        laz_spot-assembly.adb) printf '9600' ;;
+        *) printf '3600' ;;
+    esac
+}
+
 status=0
 for src in $(find src -name '*.adb' | sort); do
     unit=$(basename "$src")
+    if [ -n "${PROVE_ONLY:-}" ] && [ "$unit" != "${PROVE_ONLY}" ]; then
+        continue
+    fi
+    if [ "${PROVE_SKIP_ASSEMBLY:-0}" = "1" ] \
+        && [ "$unit" = "laz_spot-assembly.adb" ]; then
+        continue
+    fi
     rm -rf "$proof_tmp" obj/gnatprove
     mkdir -p "$proof_tmp"
     if is_spark_off "$unit"; then
@@ -73,16 +77,9 @@ for src in $(find src -name '*.adb' | sort); do
         printf '== skipping %s (SPARK_Mode => Off)\n' "$unit"
         continue
     fi
-    if is_silver_debt "$unit" && [ "${PROVE_SILVER_ALL:-0}" != "1" ]; then
-        printf '== flow analysis %s (Silver proof is documented debt)\n' "$unit"
-        if ! timeout -k 30 900 gnatprove -P laz_spot.gpr -u "$unit" -j0 \
-            --mode=flow "$@"; then
-            status=1
-        fi
-        continue
-    fi
     printf '== proving %s\n' "$unit"
-    if ! timeout -k 30 3600 gnatprove -P laz_spot.gpr -u "$unit" -j0 \
+    if ! timeout -k 30 "$(unit_budget "$unit")" \
+        gnatprove -P laz_spot.gpr -u "$unit" -j0 \
         --mode=silver --level=2 --checks-as-errors=on \
         --timeout=20 --steps=100000 --no-inlining "$@"; then
         status=1

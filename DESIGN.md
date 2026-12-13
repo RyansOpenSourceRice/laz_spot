@@ -22,24 +22,22 @@
 - **Vectors are generated, not hand-waved.** Small LASzip-written pairs cover formats 0-10, extra bytes, and multi-chunk files; the generator source and hashes live beside them. This is what turns the dX instance-order and 12.2 quirk claims into a reproducible test.
 - **Validation is separate from decoding.** `Coherence` checks geometry, counts, and layer-table fit without touching point codecs; the fuzz corpus exercises both layers with bounded buffers.
 - **No hangs on corrupt input.** Zero-width intervals (impossible on valid streams, possible on corrupt ones) fail via `Ok = False` instead of looping the renormalizer; every byte read/write is bounds-checked. The `fuzz/seeds` corpus drives `File_Info`, `Coherence`, and `Reader` with bounded caps.
-- **Proof debt is visible and measured.** Silver is the target and
-  `./prove.sh` is the blocking gate for every unit except
-  `Laz_Spot.Assembly`, which is flow-verified and tracked in
-  `SPECIFICATION.md`. Assembly is the hard case because its five
-  decoder contexts stay live across the chunk loops: the 6-10 path
-  translated to 38.5 MB of Why3 declarations. Two structural changes
-  cut that to 29.8 MB (-23%) without changing behaviour: the nine
-  element-by-element layer copies moved into `Copy_Layer`, and every
-  codec use constrained to a static-bound subtype (`Codec_2` ..
-  `Codec_516`) so array elements no longer carry a dynamic
-  discriminant. A full Silver run now terminates at 903/1006 proved
-  checks with 68 unproved in 3h15 on this shared machine; previously
-  it did not finish in three hours. The remaining obligations are
-  offset arithmetic, VLR payload preconditions, and layer-index
-  invariants, not the coder core. Earlier variants were measured and
-  rejected: fixed `0 .. Max_Symbols` arrays shrink the entity by only
-  28% at ~10x context memory, and relaxed initialisation changes
-  nothing. The exact remaining checks are listed in `ROADMAP.md`.
+- **Proof is part of the design.** Silver is the target and
+  `./prove.sh` is the blocking gate for every SPARK unit, including
+  `Laz_Spot.Assembly`. The assembly unit was the hard case: its five
+  decoder contexts stay live across the chunk loops, and the 6-10
+  entity translated to 38.5 MB of Why3 declarations. Static-bound
+  codec subtypes (`Codec_2` .. `Codec_516`) removed the dynamic
+  discriminant from every array element, and the `Copy_Layer` helper
+  moved the nine element-by-element layer copies out of the chunk
+  entity; together they cut it to 29.8 MB (-23%) with no behavioural
+  change. A contract pass then closed the remaining checks: payload
+  completeness and item-count preconditions, checked `FPos + Off` and
+  record-slice bounds, layer-index guards, and the layer-table capacity
+  (the worst case is 258 entries, not 257). Fixed-size `0 ..
+  Max_Symbols` codec arrays were measured and rejected (28% shrink at
+  ~10x context memory), as was type-level relaxed initialisation (no
+  effect).
 - **Root overflow documented.** Same §29 note as `las_spot`: Alire + GPR + CI + planning docs exceed the soft file budget by design.
 
 ## Skipped CI jobs

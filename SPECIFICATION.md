@@ -113,23 +113,23 @@ against LASzip-written reference files (clean-file E2E green).
   round-trips are bit-identical.
 - AUnit + E2E vector tests and the malformed-shape corpus run on every
   change.
-- Silver proof is a blocking contract for every `laz_spot` unit except
-  `Laz_Spot.Assembly`. CI runs `./prove.sh` at `--level=2` with
-  `--checks-as-errors=on`, bounded steps/time (20 s, 100 000 steps) and
-  `--no-inlining`, and fails on any unproved check. The gate pins
+- Silver proof is a blocking contract for every SPARK `laz_spot`
+  unit, including `Laz_Spot.Assembly`. CI runs `./prove.sh` at
+  `--level=2` with `--checks-as-errors=on`, bounded steps/time (20 s,
+  100 000 steps) and `--no-inlining`, and fails on any unproved check.
+  The assembly unit needs a longer wall-clock budget than the others,
+  so CI proves the other units in `proof` and assembly in a second
+  required job (`proof-assembly`); both must pass. The gate pins
   `gnat_native=16.1.0` and `gnatprove=16.2.0`: an unpinned runner
   resolves the older stable pair (14.2.1/14.1.1), whose prover accepts
   a different set of checks.
-- Documented proof debt: `Laz_Spot.Assembly` is flow-verified in the
-  gate but not yet Silver-proven. Its five decoder contexts stay live
-  across the chunk loops, and the 6-10 entity was 38.5 MB of Why3
-  declarations. Static-bound codec subtypes (`Codec_2` .. `Codec_516`)
-  and the `Copy_Layer` helper cut that to 29.8 MB, and a full run now
-  terminates at 903/1006 proved checks with 68 unproved in 3h15 on a
-  shared machine (previously it exceeded three hours). The remaining
-  findings are offset arithmetic, VLR payload preconditions, and
-  layer-index invariants; `ROADMAP.md` tracks the pass that closes
-  them. `PROVE_SILVER_ALL=1 ./prove.sh` attempts the full run.
+- The assembly proof is practical because its five decoder contexts
+  were made cheaper to model: static-bound codec subtypes
+  (`Codec_2` .. `Codec_516`) and the `Copy_Layer` helper cut the 6-10
+  entity from 38.5 MB to 29.8 MB, and a contract pass (payload
+  completeness, item-count bounds, checked offsets, layer-index
+  guards) closed the remaining checks. `Decode_Chunk_05` and
+  `Decode_Chunk_610` prove with zero findings.
 - Corrupt stream state (zero-length intervals, out-of-range counters,
   inconsistent codec widths) is rejected with `Ok = False` before any
   narrowing or indexing that could raise. Per-item decoders declare

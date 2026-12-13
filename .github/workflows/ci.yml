@@ -37,6 +37,29 @@ jobs:
     runs-on: ubuntu-latest
     needs: pre-commit
     timeout-minutes: 180
+    env:
+      PROVE_SKIP_ASSEMBLY: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          path: laz_spot
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: RyansOpenSourceRice/las_spot
+          path: las_spot
+      - uses: alire-project/setup-alire@b607671067a8ca5d7b7f4a12dadb4dc009cd2cc7 # v3
+        with:
+          version: 2.1.1
+          toolchain: gnat_native=16.1.0 gprbuild
+      - run: alr install gnatprove=16.2.0
+      - run: alr exec -- ./prove.sh
+        working-directory: laz_spot
+  proof-assembly:
+    runs-on: ubuntu-latest
+    needs: pre-commit
+    timeout-minutes: 180
+    env:
+      PROVE_ONLY: laz_spot-assembly.adb
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
