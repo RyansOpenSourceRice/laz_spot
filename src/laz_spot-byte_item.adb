@@ -1,7 +1,7 @@
 package body Laz_Spot.Byte_Item
   with SPARK_Mode => On
 is
-   Empty_Codec : constant Symbol_Codec (Symbols => 256) :=
+   Empty_Codec : constant Codec_256 :=
      (Symbols => 256,
       Counts => [others => 1],
       Dist => [others => 0],

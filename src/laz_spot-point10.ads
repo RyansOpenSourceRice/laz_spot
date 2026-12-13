@@ -70,15 +70,15 @@ is
    type Z_History is array (L_Range) of Integer_32;
    type Median_Bank is array (M_Range) of Streaming_Median;
 
-   type BB_Codecs is array (BB_Range) of Symbol_Codec (Symbols => 256);
-   type Scan_Codecs is array (0 .. 1) of Symbol_Codec (Symbols => 256);
+   type BB_Codecs is array (BB_Range) of Codec_256;
+   type Scan_Codecs is array (0 .. 1) of Codec_256;
    type Intensity_Instances is array (0 .. 3) of Integer_Instance;
    type X_Instances is array (0 .. 1) of Integer_Instance;
    type Y_Instances is array (0 .. 21) of Integer_Instance;
    type Z_Instances is array (0 .. 19) of Integer_Instance;
 
    type Point10_Context is record
-      Changed   : Symbol_Codec (Symbols => 64);
+      Changed   : Codec_64;
       Bit_Byte  : BB_Codecs := [others => <>];
       Class     : BB_Codecs := [others => <>];
       Scan      : Scan_Codecs := [others => <>];

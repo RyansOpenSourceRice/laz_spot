@@ -24,18 +24,18 @@ is
    Max_Corrector : constant := 31;
 
    type Large_Correctors is
-     array (8 .. Max_Corrector) of Symbol_Codec (Symbols => 256);
+     array (8 .. Max_Corrector) of Codec_256;
 
    --  Shared corrector state for one field (one context).
    type Corrector_Bank is record
       Bits : Bit_Codec;
-      C002 : Symbol_Codec (Symbols => 2);
-      C004 : Symbol_Codec (Symbols => 4);
-      C008 : Symbol_Codec (Symbols => 8);
-      C016 : Symbol_Codec (Symbols => 16);
-      C032 : Symbol_Codec (Symbols => 32);
-      C064 : Symbol_Codec (Symbols => 64);
-      C128 : Symbol_Codec (Symbols => 128);
+      C002 : Codec_2;
+      C004 : Codec_4;
+      C008 : Codec_8;
+      C016 : Codec_16;
+      C032 : Codec_32;
+      C064 : Codec_64;
+      C128 : Codec_128;
       C256 : Large_Correctors;
    end record;
 

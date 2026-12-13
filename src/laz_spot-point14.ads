@@ -101,12 +101,12 @@ is
 
    type Layer_Positions is array (1 .. 9) of Natural;
 
-   type Changed_Array is array (0 .. 7) of Symbol_Codec (Symbols => 128);
-   type NumRet_Array is array (0 .. 15) of Symbol_Codec (Symbols => 16);
-   type RetDiff_Array is array (0 .. 15) of Symbol_Codec (Symbols => 16);
-   type Class_Array is array (0 .. 63) of Symbol_Codec (Symbols => 256);
-   type Flag_Array is array (0 .. 63) of Symbol_Codec (Symbols => 64);
-   type User_Array is array (0 .. 63) of Symbol_Codec (Symbols => 256);
+   type Changed_Array is array (0 .. 7) of Codec_128;
+   type NumRet_Array is array (0 .. 15) of Codec_16;
+   type RetDiff_Array is array (0 .. 15) of Codec_16;
+   type Class_Array is array (0 .. 63) of Codec_256;
+   type Flag_Array is array (0 .. 63) of Codec_64;
+   type User_Array is array (0 .. 63) of Codec_256;
 
    type Cpr_Instances is array (Cpr_Range) of Integer_Instance;
    type Scan_Instances is array (0 .. 1) of Integer_Instance;
@@ -125,9 +125,9 @@ is
 
    type Scanner_State is record
       Changed  : Changed_Array;
-      ScanCh   : Symbol_Codec (Symbols => 3);
+      ScanCh   : Codec_3;
       NumRet   : NumRet_Array;
-      RetSame  : Symbol_Codec (Symbols => 13);
+      RetSame  : Codec_13;
       RetDiff  : RetDiff_Array;
       X_Bank   : Corrector_Bank;
       X_I      : X_Instances;
@@ -144,8 +144,8 @@ is
       User     : User_Array;
       Src_Bank : Corrector_Bank;
       Src_I    : Integer_Instance;
-      Gps_Case : Symbol_Codec (Symbols => 515);
-      Gps_D0   : Symbol_Codec (Symbols => 5);
+      Gps_Case : Codec_515;
+      Gps_D0   : Codec_5;
       Gps_Bank : Corrector_Bank;
       Gps_I    : Gps_Instances;
       Prev     : Point_6;

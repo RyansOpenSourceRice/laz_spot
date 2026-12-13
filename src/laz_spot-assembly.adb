@@ -77,6 +77,25 @@ is
       Cursor := Cursor + Rec'Length;
    end Emit;
 
+   --  Move one layer payload into its 0-based buffer. Kept out of the
+   --  chunk loop so the big entity does not carry the element-by-element
+   --  array updates, and so the bounds check is proved once.
+   procedure Copy_Layer
+     (Dst : in out Byte_Buffer; Src : Byte_Buffer;
+      Off : Natural; N : Natural; Ok : in out Boolean)
+     with Pre => Dst'First = 0
+       and then N <= Dst'Length
+       and then Off <= Src'Last - (if N = 0 then 0 else N - 1)
+   is
+   begin
+      if not Ok then
+         return;
+      end if;
+      for J in 0 .. N - 1 loop
+         Dst (J) := Src (Off + J);
+      end loop;
+   end Copy_Layer;
+
    function U64 (N : Natural) return Unsigned_64 is
      (Unsigned_64 (N));
    function U64 (N : Unsigned_32) return Unsigned_64 is
@@ -524,9 +543,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  for J in 0 .. S1 - 1 loop
-                     Lb.B1 (J) := File (Off + J);
-                  end loop;
+                  Copy_Layer (Lb.B1, File, Off, S1, Ok);
                end if;
             when 2 =>
                if S2 > 0 then
@@ -534,9 +551,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  for J in 0 .. S2 - 1 loop
-                     Lb.B2 (J) := File (Off + J);
-                  end loop;
+                  Copy_Layer (Lb.B2, File, Off, S2, Ok);
                end if;
             when 3 =>
                if S3 > 0 then
@@ -544,9 +559,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  for J in 0 .. S3 - 1 loop
-                     Lb.B3 (J) := File (Off + J);
-                  end loop;
+                  Copy_Layer (Lb.B3, File, Off, S3, Ok);
                end if;
             when 4 =>
                if S4 > 0 then
@@ -554,9 +567,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  for J in 0 .. S4 - 1 loop
-                     Lb.B4 (J) := File (Off + J);
-                  end loop;
+                  Copy_Layer (Lb.B4, File, Off, S4, Ok);
                end if;
             when 5 =>
                if S5 > 0 then
@@ -564,9 +575,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  for J in 0 .. S5 - 1 loop
-                     Lb.B5 (J) := File (Off + J);
-                  end loop;
+                  Copy_Layer (Lb.B5, File, Off, S5, Ok);
                end if;
             when 6 =>
                if S6 > 0 then
@@ -574,9 +583,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  for J in 0 .. S6 - 1 loop
-                     Lb.B6 (J) := File (Off + J);
-                  end loop;
+                  Copy_Layer (Lb.B6, File, Off, S6, Ok);
                end if;
             when 7 =>
                if S7 > 0 then
@@ -584,9 +591,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  for J in 0 .. S7 - 1 loop
-                     Lb.B7 (J) := File (Off + J);
-                  end loop;
+                  Copy_Layer (Lb.B7, File, Off, S7, Ok);
                end if;
             when 8 =>
                if S8 > 0 then
@@ -594,9 +599,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  for J in 0 .. S8 - 1 loop
-                     Lb.B8 (J) := File (Off + J);
-                  end loop;
+                  Copy_Layer (Lb.B8, File, Off, S8, Ok);
                end if;
             when 9 =>
                if S9 > 0 then
@@ -604,9 +607,7 @@ is
                   if not Ok then
                      return;
                   end if;
-                  for J in 0 .. S9 - 1 loop
-                     Lb.B9 (J) := File (Off + J);
-                  end loop;
+                  Copy_Layer (Lb.B9, File, Off, S9, Ok);
                end if;
          end case;
       end loop;

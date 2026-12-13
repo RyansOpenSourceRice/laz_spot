@@ -15,9 +15,9 @@ is
    type Used_Flags is array (0 .. 3) of Boolean;
 
    type Nir_Codecs is record
-      Changed : Symbol_Codec (Symbols => 4);
-      Lo      : Symbol_Codec (Symbols => 256);
-      Hi      : Symbol_Codec (Symbols => 256);
+      Changed : Codec_4;
+      Lo      : Codec_256;
+      Hi      : Codec_256;
       Prev    : Unsigned_16 := 0;
    end record;
 

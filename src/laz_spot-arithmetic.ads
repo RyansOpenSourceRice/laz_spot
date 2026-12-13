@@ -43,6 +43,24 @@ is
       Symbols_Until_Update : Natural := 0;
    end record;
 
+   --  Constrained views of the codec at each symbol count in use. An
+   --  object of one of these subtypes has a static discriminant, so the
+   --  prover sees fixed array bounds instead of a dynamic invariant.
+   subtype Codec_2   is Symbol_Codec (Symbols => 2);
+   subtype Codec_3   is Symbol_Codec (Symbols => 3);
+   subtype Codec_4   is Symbol_Codec (Symbols => 4);
+   subtype Codec_5   is Symbol_Codec (Symbols => 5);
+   subtype Codec_6   is Symbol_Codec (Symbols => 6);
+   subtype Codec_8   is Symbol_Codec (Symbols => 8);
+   subtype Codec_13  is Symbol_Codec (Symbols => 13);
+   subtype Codec_16  is Symbol_Codec (Symbols => 16);
+   subtype Codec_32  is Symbol_Codec (Symbols => 32);
+   subtype Codec_64  is Symbol_Codec (Symbols => 64);
+   subtype Codec_128 is Symbol_Codec (Symbols => 128);
+   subtype Codec_256 is Symbol_Codec (Symbols => 256);
+   subtype Codec_515 is Symbol_Codec (Symbols => 515);
+   subtype Codec_516 is Symbol_Codec (Symbols => 516);
+
    --  Adaptive single-bit distribution (R1 Table 17).
    type Bit_Codec is record
       Bit_0_Count      : Natural := 0;

@@ -18,11 +18,11 @@ package Laz_Spot.Wave13
 is
    subtype Odt_Range is Natural range 0 .. 3;
 
-   type Odt_Codecs is array (Odt_Range) of Symbol_Codec (Symbols => 4);
+   type Odt_Codecs is array (Odt_Range) of Codec_4;
    type Pd_Instances is array (0 .. 2) of Integer_Instance;
 
    type Wave13_Context is record
-      Desc      : Symbol_Codec (Symbols => 256);
+      Desc      : Codec_256;
       Odt       : Odt_Codecs;
       Off_Bank  : Corrector_Bank;
       Off_I     : Integer_Instance;

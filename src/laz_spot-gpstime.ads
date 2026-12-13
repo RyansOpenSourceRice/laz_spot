@@ -27,8 +27,8 @@ is
    type Low_Instances is array (Low_Instance) of Integer_Instance;
 
    type Gpstime_Context is record
-      Case_C   : Symbol_Codec (Symbols => 516);
-      D0_C     : Symbol_Codec (Symbols => 6);
+      Case_C   : Codec_516;
+      D0_C     : Codec_6;
       Low_Bank : Corrector_Bank;
       Low_I    : Low_Instances;
       Deltas   : Delta_Array := [others => 0];

@@ -19,13 +19,13 @@ is
    end record;
 
    type Rgb_Context is record
-      Changed  : Symbol_Codec (Symbols => 128);
-      Red_Lo   : Symbol_Codec (Symbols => 256);
-      Red_Hi   : Symbol_Codec (Symbols => 256);
-      Green_Lo : Symbol_Codec (Symbols => 256);
-      Green_Hi : Symbol_Codec (Symbols => 256);
-      Blue_Lo  : Symbol_Codec (Symbols => 256);
-      Blue_Hi  : Symbol_Codec (Symbols => 256);
+      Changed  : Codec_128;
+      Red_Lo   : Codec_256;
+      Red_Hi   : Codec_256;
+      Green_Lo : Codec_256;
+      Green_Hi : Codec_256;
+      Blue_Lo  : Codec_256;
+      Blue_Hi  : Codec_256;
       Prev     : Rgb_Triple;
    end record;
 

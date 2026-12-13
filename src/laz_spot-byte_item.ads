@@ -11,7 +11,7 @@ package Laz_Spot.Byte_Item
   with SPARK_Mode => On
 is
    type Byte_Codecs is
-     array (Natural range <>) of Symbol_Codec (Symbols => 256);
+     array (Natural range <>) of Codec_256;
 
    type Byte_Context (Count : Natural) is record
       Codecs : Byte_Codecs (1 .. Count);
