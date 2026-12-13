@@ -112,10 +112,7 @@ is
      (C : in out Point10_Context; S : in out Stream;
       Buf : Byte_Buffer; Pos : in out Natural;
       P : out Point_0; Ok : in out Boolean)
-     with Pre => Buf'First = 0
-       and then Buf'Last < Natural'Last
-       and then S.Length > 0
-       and then Pos <= Buf'Length;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
 
    --  Store one point (Table 34 order), advancing the same state.
    procedure Encode_Next

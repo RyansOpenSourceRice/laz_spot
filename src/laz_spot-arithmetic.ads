@@ -74,7 +74,8 @@ is
    procedure Decode_Init
      (S : out Stream; Buf : Byte_Buffer; Pos : in out Natural;
       Ok : in out Boolean)
-     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last;
+     with Pre => Buf'First = 0 and then Buf'Last < Natural'Last,
+          Post => S.Length > 0;
 
    --  Prime an encoder (empty base, full length).
    procedure Encode_Init (S : out Stream);

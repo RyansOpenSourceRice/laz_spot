@@ -133,6 +133,17 @@ is
        and then Vlr'Last < Natural'Last
        and then File'First = 0
        and then File'Last < Natural'Last
+       and then Points'First = 0
+       and then FPos <= Natural'Last - Max_Chunk_Payload
+       and then Rec_Len in 20 .. Max_Rec
+       and then Byte_N <= Max_Extra
+       and then Byte_N <= Rec_Len
+       and then N_Items >= (if Byte_N > 0 then 2 else 1)
+       and then (if Has_Gps then N_Items >= 2 else True)
+       and then (if Has_Rgb
+                 then N_Items >= (if Format = 2 then 2 else 3)
+                 else True)
+       and then N_Items <= Special_Vlr.Item_Count (Vlr'Length)
    is
       S    : Stream;
       PPos : Natural := FPos + Rec_Len;
@@ -170,8 +181,16 @@ is
       if not Ok then
          return;
       end if;
+      if not Special_Vlr.Payload_Complete (Vlr'Length) then
+         Ok := False;
+         return;
+      end if;
       --  First record items from their VLR-order offsets.
       Off := Framing.Item_Offset (Vlr, 0);
+      if Off > Natural'Last - FPos then
+         Ok := False;
+         return;
+      end if;
       Have (File, FPos + Off, 20, Ok);
       if not Ok then
          return;
@@ -185,6 +204,10 @@ is
       Byte_Item.Init_Context (CB, B0 (1 .. Natural'Max (Byte_N, 1)));
       if Has_Gps then
          Off := Framing.Item_Offset (Vlr, 1);
+         if Off > Natural'Last - FPos then
+            Ok := False;
+            return;
+         end if;
          Have (File, FPos + Off, 8, Ok);
          if not Ok then
             return;
@@ -196,6 +219,10 @@ is
       if Has_Rgb then
          Off := (if Format = 2 then Framing.Item_Offset (Vlr, 1)
                  else Framing.Item_Offset (Vlr, 2));
+         if Off > Natural'Last - FPos then
+            Ok := False;
+            return;
+         end if;
          Have (File, FPos + Off, 6, Ok);
          if not Ok then
             return;
@@ -206,6 +233,10 @@ is
       end if;
       if Has_Wave then
          Off := Framing.Item_Offset (Vlr, N_Items - (if Byte_N > 0 then 2 else 1));
+         if Off > Natural'Last - FPos then
+            Ok := False;
+            return;
+         end if;
          Have (File, FPos + Off, 29, Ok);
          if not Ok then
             return;
@@ -215,6 +246,10 @@ is
          Wave13.Init_Context (CW, W0);
       end if;
       if Byte_N > 0 then
+         if Byte_Off > Natural'Last - FPos then
+            Ok := False;
+            return;
+         end if;
          Have (File, FPos + Byte_Off, Byte_N, Ok);
          if not Ok then
             return;
@@ -230,6 +265,7 @@ is
       if not Ok then
          return;
       end if;
+      pragma Assert (S.Length > 0);
       --  Emit the lead record verbatim.
       Have (File, FPos, Rec_Len, Ok);
       if not Ok then
@@ -277,22 +313,42 @@ is
             Off := Framing.Item_Offset (Vlr, I);
             case Item.Item_Type is
                when 6 =>
+                  if Off > Rec_Len - 20 then
+                     Ok := False;
+                     exit;
+                  end if;
                   T20 := [others => 0];
                   Las_Spot.Point_Format_0.Serialize (P, T20);
                   Rec (Off .. Off + 19) := T20;
                when 7 =>
+                  if Off > Rec_Len - 8 then
+                     Ok := False;
+                     exit;
+                  end if;
                   Put_F64 (T8, 0, G);
                   Rec (Off .. Off + 7) := T8;
                when 8 =>
+                  if Off > Rec_Len - 6 then
+                     Ok := False;
+                     exit;
+                  end if;
                   Put_U16 (T6, 0, T.Red);
                   Put_U16 (T6, 2, T.Green);
                   Put_U16 (T6, 4, T.Blue);
                   Rec (Off .. Off + 5) := T6;
                when 9 =>
+                  if Off > Rec_Len - 29 then
+                     Ok := False;
+                     exit;
+                  end if;
                   T29 := [others => 0];
                   Las_Spot.Wave_Packet.Serialize (W, T29);
                   Rec (Off .. Off + 28) := T29;
                 when others =>
+                   if Off > Rec_Len - Byte_N then
+                      Ok := False;
+                      exit;
+                   end if;
                    for J in 1 .. Byte_N loop
                       Rec (Off + J - 1) := V (J);
                    end loop;
@@ -322,6 +378,13 @@ is
        and then Vlr'Last < Natural'Last
        and then File'First = 0
        and then File'Last < Natural'Last
+       and then Points'First = 0
+       and then FPos <= Natural'Last - Max_Chunk_Payload
+       and then Rec_Len in 30 .. Max_Rec
+       and then Byte_N <= Max_Extra
+       and then Byte_N <= Rec_Len
+       and then N_Items >= 1
+       and then N_Items <= Special_Vlr.Item_Count (Vlr'Length)
    is
       Sizes     : Framing.Layer_Array (0 .. Max_Layers - 1) := [others => 0];
       Num       : Natural := 0;
@@ -382,6 +445,10 @@ is
       if not Ok then
          return;
       end if;
+      if not Special_Vlr.Payload_Complete (Vlr'Length) then
+         Ok := False;
+         return;
+      end if;
       --  Lead Point14 record.
       Have (File, FPos, 30, Ok);
       if not Ok then
@@ -393,6 +460,10 @@ is
       Lead_Ctx :=
         Natural
           (Las_Spot.Point_Format_6.Scanner_Channel (P6_First));
+      if Lead_Ctx > 3 then
+         Ok := False;
+         return;
+      end if;
       --  Prime every extra context once.  Present extras re-prime
       --  below with their lead values; absent items never reach the
       --  decode path, but this keeps initialization flow total.
@@ -407,6 +478,12 @@ is
          declare
             Item : constant Special_Vlr.Item := Get_Item (Vlr, I);
          begin
+            --  Off grows by at most Max_Extra per item; reject any
+            --  value that would make FPos + Off + Max_Extra overflow.
+            if Off > Natural'Last - FPos - Max_Extra then
+               Ok := False;
+               return;
+            end if;
             case Item.Item_Type is
                when 11 =>
                   Have (File, FPos + Off, 6, Ok);
@@ -655,6 +732,10 @@ is
          begin
             case Item.Item_Type is
                when 11 | 12 =>
+                  if L > Max_Layers - 1 then
+                     Ok := False;
+                     exit;
+                  end if;
                   Off := Framing.Layer_Offset (Sizes, L, Data_At);
                   if Sizes (L) > 0 then
                      Have (File, Off, 4, Ok);
@@ -670,6 +751,10 @@ is
                   end if;
                   L := L + 1;
                   if Item.Item_Type = 12 then
+                     if L > Max_Layers - 1 then
+                        Ok := False;
+                        exit;
+                     end if;
                      Off := Framing.Layer_Offset (Sizes, L, Data_At);
                      if Sizes (L) > 0 then
                         Have (File, Off, 4, Ok);
@@ -686,6 +771,10 @@ is
                      L := L + 1;
                   end if;
                when 13 =>
+                  if L > Max_Layers - 1 then
+                     Ok := False;
+                     exit;
+                  end if;
                   Off := Framing.Layer_Offset (Sizes, L, Data_At);
                   if Sizes (L) > 0 then
                      Have (File, Off, 4, Ok);
@@ -702,6 +791,10 @@ is
                   L := L + 1;
                when 14 =>
                   for J in 1 .. Byte_N loop
+                     if L > Max_Layers - 1 then
+                        Ok := False;
+                        exit;
+                     end if;
                      Off := Framing.Layer_Offset (Sizes, L, Data_At);
                      Offs_B (J) := Off;
                      --  Empty byte layers read as the lead item;
@@ -760,6 +853,10 @@ is
              then Natural
                (Las_Spot.Point_Format_6.Scanner_Channel (P6))
              else 0);
+          if Ctx_Used > 3 then
+             Ok := False;
+             return;
+          end if;
           if Has_Rgb14 and Have_Rgb then
             Rgb14.Decode_Next (CRgb, Ctx_Used, S_Rgb, File, P_Rgb,
                                V_Rgb, Ok);
@@ -787,20 +884,26 @@ is
          Las_Spot.Point_Format_6.Serialize (P6, T30);
          Rec (0 .. 29) := T30;
          Off := 30;
-         L := 10;
          for I in 1 .. N_Items - 1 loop
             declare
                Item : constant Special_Vlr.Item := Get_Item (Vlr, I);
             begin
                case Item.Item_Type is
                   when 11 =>
+                     if Off > Rec_Len - 6 then
+                        Ok := False;
+                        exit;
+                     end if;
                      Put_U16 (T6, 0, V_Rgb.Red);
                      Put_U16 (T6, 2, V_Rgb.Green);
                      Put_U16 (T6, 4, V_Rgb.Blue);
                      Rec (Off .. Off + 5) := T6;
                      Off := Off + 6;
-                     L := L + 1;
                   when 12 =>
+                     if Off > Rec_Len - 8 then
+                        Ok := False;
+                        exit;
+                     end if;
                      Put_U16 (T6, 0, V_Rgb.Red);
                      Put_U16 (T6, 2, V_Rgb.Green);
                      Put_U16 (T6, 4, V_Rgb.Blue);
@@ -808,19 +911,24 @@ is
                      Put_U16 (T2, 0, V_Nir);
                      Rec (Off + 6 .. Off + 7) := T2;
                      Off := Off + 8;
-                     L := L + 2;
                   when 13 =>
+                     if Off > Rec_Len - 29 then
+                        Ok := False;
+                        exit;
+                     end if;
                      T29 := [others => 0];
                      Las_Spot.Wave_Packet.Serialize (V_Wave, T29);
                      Rec (Off .. Off + 28) := T29;
                      Off := Off + 29;
-                     L := L + 1;
                   when 14 =>
+                     if Off > Rec_Len - Byte_N then
+                        Ok := False;
+                        exit;
+                     end if;
                      for J in 1 .. Byte_N loop
                         Rec (Off + J - 1) := V_Bytes (J);
                      end loop;
                      Off := Off + Byte_N;
-                     L := L + Byte_N;
                   when others =>
                      Ok := False;
                      exit;
@@ -1081,6 +1189,25 @@ is
          Points (I) := 0;
       end loop;
       if not Ok then
+         return;
+      end if;
+      --  The chunk decoders add FPos to payload offsets and index Rec
+      --  with them; reject geometry that could overflow Natural.
+      if FPos > Natural'Last - Max_Chunk_Payload
+        or else Config.Rec_Len < 20
+        or else Config.Rec_Len > Max_Rec
+        or else Config.Byte_N > Max_Extra
+      then
+         Ok := False;
+         return;
+      end if;
+      if Config.N_Items > Special_Vlr.Item_Count (Vlr'Length)
+        or else (Config.Has_Gps and then Config.N_Items < 2)
+        or else (Config.Has_Rgb
+                 and then Config.N_Items <
+                   (if Config.Format = 2 then 2 else 3))
+      then
+         Ok := False;
          return;
       end if;
       if Config.For_14 then

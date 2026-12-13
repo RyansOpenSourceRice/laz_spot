@@ -113,7 +113,7 @@ is
          Ok := False;
          return;
       end if;
-      if Need > Sizes'Last then
+      if Need - 1 > Sizes'Last then
          Ok := False;
          return;
       end if;

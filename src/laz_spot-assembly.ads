@@ -28,7 +28,7 @@ package Laz_Spot.Assembly
   with SPARK_Mode => On
 is
    Max_Chunks : constant := 4096;
-   Max_Layers : constant := 257;
+   Max_Layers : constant := 258;
    Max_Extra  : constant := 244;
    Max_Chunk_Payload : constant := 2_000_000;
 
