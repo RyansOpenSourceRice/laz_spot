@@ -84,8 +84,11 @@ is
      (Dst : in out Byte_Buffer; Src : Byte_Buffer;
       Off : Natural; N : Natural; Ok : in out Boolean)
      with Pre => Dst'First = 0
-       and then N <= Dst'Length
-       and then Off <= Src'Last - (if N = 0 then 0 else N - 1)
+       and then Src'First = 0
+       and then Src'Last < Natural'Last
+       and then Off <= Src'Last
+       and then N <= Src'Last - Off + 1
+       and then (N = 0 or else N - 1 <= Dst'Last)
    is
    begin
       if not Ok then
@@ -1195,9 +1198,14 @@ is
       --  The chunk decoders add FPos to payload offsets and index Rec
       --  with them; reject geometry that could overflow Natural.
       if FPos > Natural'Last - Max_Chunk_Payload
-        or else Config.Rec_Len < 20
         or else Config.Rec_Len > Max_Rec
+        or else (if Config.For_14
+                 then Config.Rec_Len < 30
+                 else Config.Rec_Len < 20)
         or else Config.Byte_N > Max_Extra
+        or else Config.Byte_N > Config.Rec_Len
+        or else Config.N_Items = 0
+        or else (Config.Byte_N > 0 and then Config.N_Items < 2)
       then
          Ok := False;
          return;
@@ -1480,6 +1488,22 @@ is
          end if;
          return;
       end if;
+      --  The local chunk decoders rely on these geometry facts.
+      if Points_At > Natural'Last - Max_Chunk_Payload
+        or else Rec_Len > Max_Rec
+        or else (if For_14 then Rec_Len < 30 else Rec_Len < 20)
+        or else Byte_N > Max_Extra
+        or else Byte_N > Rec_Len
+        or else N_Items = 0
+        or else (Byte_N > 0 and then N_Items < 2)
+        or else N_Items > Special_Vlr.Item_Count (Vlr'Length)
+        or else (Has_Gps and then N_Items < 2)
+        or else (Has_Rgb
+                 and then N_Items < (if Format = 2 then 2 else 3))
+      then
+         Ok := False;
+         return;
+      end if;
       if not Chunked then
          if Total = 0 then
             return;
@@ -1560,6 +1584,21 @@ is
             end if;
             FPos := Natural (Off_U);
          end;
+         if FPos > Natural'Last - Max_Chunk_Payload
+           or else Rec_Len > Max_Rec
+           or else (if For_14 then Rec_Len < 30 else Rec_Len < 20)
+           or else Byte_N > Max_Extra
+           or else Byte_N > Rec_Len
+           or else N_Items = 0
+           or else (Byte_N > 0 and then N_Items < 2)
+           or else N_Items > Special_Vlr.Item_Count (Vlr'Length)
+           or else (Has_Gps and then N_Items < 2)
+           or else (Has_Rgb
+                    and then N_Items < (if Format = 2 then 2 else 3))
+         then
+            Ok := False;
+            return;
+         end if;
          if not For_14 then
             Decode_Chunk_05
               (Vlr, File, FPos, Cnt, Format, Rec_Len, N_Items,
