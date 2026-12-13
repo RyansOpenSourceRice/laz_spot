@@ -121,15 +121,15 @@ against LASzip-written reference files (clean-file E2E green).
   resolves the older stable pair (14.2.1/14.1.1), whose prover accepts
   a different set of checks.
 - Documented proof debt: `Laz_Spot.Assembly` is flow-verified in the
-  gate but not yet Silver-proven. Its five decoder contexts are
-  declared as locals, and each context type carries
-  discriminant-sized codec arrays whose default initialisation is
-  unrolled into the Why3 task (~12 MB of axioms for the entity), so
-  every check pays that context cost and the run does not finish in
-  bounded time. Clearing it needs fixed-size codec arrays (or a
-  context-state redesign) across `Arithmetic`/`Integers` and the
-  point/RGB/wave contexts. `PROVE_SILVER_ALL=1 ./prove.sh` attempts
-  the full run.
+  gate but not yet Silver-proven. Its five decoder contexts stay live
+  across the chunk loops, and the 6-10 entity was 38.5 MB of Why3
+  declarations. Static-bound codec subtypes (`Codec_2` .. `Codec_516`)
+  and the `Copy_Layer` helper cut that to 29.8 MB, and a full run now
+  terminates at 903/1006 proved checks with 68 unproved in 3h15 on a
+  shared machine (previously it exceeded three hours). The remaining
+  findings are offset arithmetic, VLR payload preconditions, and
+  layer-index invariants; `ROADMAP.md` tracks the pass that closes
+  them. `PROVE_SILVER_ALL=1 ./prove.sh` attempts the full run.
 - Corrupt stream state (zero-length intervals, out-of-range counters,
   inconsistent codec widths) is rejected with `Ok = False` before any
   narrowing or indexing that could raise. Per-item decoders declare

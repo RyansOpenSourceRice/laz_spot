@@ -25,17 +25,21 @@
 - **Proof debt is visible and measured.** Silver is the target and
   `./prove.sh` is the blocking gate for every unit except
   `Laz_Spot.Assembly`, which is flow-verified and tracked in
-  `SPECIFICATION.md`. The assembly entity that needs the five decoder
-  contexts translates to ~14.9 MB of Why3 declarations; that bulk is
-  the `dynamic_invariant`/entry-assumption family generated for the
-  nested discriminated records, not the checks themselves. Three
-  storage variants were measured: fixed `0 .. Max_Symbols` codec
-  arrays shrink the entity by only 28% while growing context memory
-  roughly tenfold, type-level relaxed initialisation changes nothing,
-  and an entity that declares a single `Point10_Context` still needs
-  6.6 MB. Clearing the debt therefore needs discriminant-free codec
-  types (one specialised type per symbol count), not fixed-size
-  arrays; that is a separate redesign, recorded in `ROADMAP.md`.
+  `SPECIFICATION.md`. Assembly is the hard case because its five
+  decoder contexts stay live across the chunk loops: the 6-10 path
+  translated to 38.5 MB of Why3 declarations. Two structural changes
+  cut that to 29.8 MB (-23%) without changing behaviour: the nine
+  element-by-element layer copies moved into `Copy_Layer`, and every
+  codec use constrained to a static-bound subtype (`Codec_2` ..
+  `Codec_516`) so array elements no longer carry a dynamic
+  discriminant. A full Silver run now terminates at 903/1006 proved
+  checks with 68 unproved in 3h15 on this shared machine; previously
+  it did not finish in three hours. The remaining obligations are
+  offset arithmetic, VLR payload preconditions, and layer-index
+  invariants, not the coder core. Earlier variants were measured and
+  rejected: fixed `0 .. Max_Symbols` arrays shrink the entity by only
+  28% at ~10x context memory, and relaxed initialisation changes
+  nothing. The exact remaining checks are listed in `ROADMAP.md`.
 - **Root overflow documented.** Same §29 note as `las_spot`: Alire + GPR + CI + planning docs exceed the soft file budget by design.
 
 ## Skipped CI jobs

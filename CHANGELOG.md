@@ -9,6 +9,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   Node 24) and runs push builds only for `main` and `dev`, so tag pushes
   no longer duplicate a run. The proof toolchain stays pinned to
   `gnat_native=16.1.0` / `gnatprove=16.2.0` (see `SPECIFICATION.md`).
+- Added the `Codec_2` .. `Codec_516` subtype views of `Symbol_Codec`
+  and used them in the context records, so array elements carry a static
+  discriminant. The nine layer copies in `Assembly` moved into a
+  `Copy_Layer` helper. Together they cut the 6-10 proof entity from
+  38.5 MB to 29.8 MB with no behavioural change (E2E byte-identical).
 
 ### Fixed
 - `Laz_Spot.Point14` no longer relies on the 30 layer-buffer
@@ -18,12 +23,13 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) (`Add
   the 256-symbol user-data codec slot, both documented at the call site.
 
 ### Notes
-- Codec-storage measurements are recorded in `DESIGN.md` and
-  `ROADMAP.md`: fixed-size codec arrays cut the assembly entity's Why3
-  declarations by 28% at ~10x context memory, relaxed initialisation
-  changes nothing, and a single `Point10_Context` entity still needs
-  6.6 MB. Clearing the assembly proof debt therefore needs
-  discriminant-free codec types, not fixed-size arrays.
+- `Assembly` is still flow-verified rather than Silver-proved. The
+  structural work above makes a full run terminate: 903/1006 checks
+  proved with 68 unproved, where it previously exceeded three hours.
+  The remaining findings are offset arithmetic and layer-index bounds;
+  `ROADMAP.md` lists them as the next focused pass. Fixed-size codec
+  arrays and relaxed initialisation were measured and rejected (28%
+  shrink at ~10x memory; no effect).
 
 ## [0.1.0] - 2026-12-11
 
